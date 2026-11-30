@@ -1,0 +1,11 @@
+[Unit]
+Description=Vela NPU: start the NPU daemon after the sysext merge (sysext units miss the boot transaction)
+After=systemd-sysext.service
+Wants=systemd-sysext.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl start --no-block vela-npu.service
+
+[Install]
+WantedBy=multi-user.target
