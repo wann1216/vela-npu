@@ -233,16 +233,23 @@ def cn_update_apply():
         import zipfile
         here = os.path.dirname(os.path.abspath(__file__))
         z = zipfile.ZipFile(_io.BytesIO(raw))
-        names = z.namelist()
-        keep_only = [n for n in names if n.endswith(("dist/index.js", "main.py", "plugin.json", "package.json"))]
-        if not keep_only:
-            return {"ok": False, "error": "包内没有可替换的文件"}
-        for n in keep_only:
+        names = [n for n in z.namelist() if not n.endswith("/")]
+        if not names:
+            return {"ok": False, "error": "包里是空的"}
+        # 包里有什么就替换什么：代码小包只换代码，全量包含 assets 一起换，
+        # 这样上游改了 assets 也能跟上，不会出现代码新版配旧资源。
+        here = os.path.dirname(os.path.abspath(__file__))
+        n_written = 0
+        for n in names:
             rel = n.split("/", 1)[1] if n.split("/")[0] in ("upscale", "Vela", "vela") else n
+            if rel.startswith("../") or rel.startswith("/"):
+                continue
             dst = os.path.join(here, rel)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
             with open(dst, "wb") as f:
                 f.write(z.read(n))
-        return {"ok": True, "note": "已更新到 %s（经 %s），请重载插件" % (chk.get("latest"), via), "restart": True}
+            n_written += 1
+        return {"ok": True, "note": "已更新到 %s（经 %s，%d 个文件），请重载插件" % (chk.get("latest"), via, n_written), "restart": True}
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "error": "安装失败：%s" % exc}
 
