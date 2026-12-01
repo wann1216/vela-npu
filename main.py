@@ -1,6 +1,7 @@
 import asyncio
 import json
 import subprocess
+import urllib.request
 import os
 import sys
 import time
@@ -68,7 +69,10 @@ IDLE_FULL_EVERY = 30   # V14: passes of the 10 s loop between two full checks of
 
 # ===== 中文版追加：排除游戏 / 系统文件包 =====
 CN_EXCLUDE = os.path.join(os.path.expanduser("~"), ".local", "share", "vela", "exclude.json")
-CN_NPU_CMD = "curl -fsSL https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh | sh"
+CN_NPU_URLS = ["https://ghfast.top/https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh",
+               "https://gh-proxy.com/https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh",
+               "https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh"]
+CN_NPU_CMD = "for u in " + " ".join(CN_NPU_URLS) + "; do curl -fsSL \"$u\" -o /tmp/vela-npu.sh && break; done; sh /tmp/vela-npu.sh"
 
 
 def _cn_read_excluded():
@@ -116,6 +120,113 @@ def cn_npu_install():
         return {"ok": False, "error": "安装失败（返回码 %d）：%s" % (p.returncode, tail)}
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "error": "%s: %s" % (type(exc).__name__, exc)}
+
+# ===== 中文版追加：更新检查（走国内镜像）=====
+CN_REPO = "wann1216/vela-cn"
+CN_MIRRORS = ["https://ghfast.top/", "https://gh-proxy.com/", "https://ghproxy.net/", ""]
+CN_UA = {"User-Agent": "vela-cn-updater"}
+CN_PREF = os.path.join(os.path.expanduser("~"), ".local", "share", "vela", "cn-update.json")
+
+
+def _cn_http(url, timeout=25):
+    """按镜像顺序尝试取回字节；空串表示直连。"""
+    last = None
+    for m in CN_MIRRORS:
+        try:
+            req = urllib.request.Request(m + url, headers=CN_UA)
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read(), m or "直连"
+        except Exception as exc:  # noqa: BLE001
+            last = exc
+            continue
+    raise last if last else RuntimeError("没有可用通道")
+
+
+def _cn_pref(read=True, **kw):
+    data = {"auto": True}
+    try:
+        with open(CN_PREF, "r", encoding="utf-8") as f:
+            data.update(json.load(f) or {})
+    except Exception:
+        pass
+    if not read:
+        data.update(kw)
+        os.makedirs(os.path.dirname(CN_PREF), exist_ok=True)
+        with open(CN_PREF, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+    return data
+
+
+def _cn_ver(v):
+    out = []
+    for part in str(v).replace("-", ".").split("."):
+        if part.isdigit():
+            out.append(int(part))
+    return out
+
+
+def cn_update_pref(auto=None):
+    cur = _cn_pref()
+    if auto is None:
+        return {"ok": True, "auto": bool(cur.get("auto", True))}
+    _cn_pref(read=False, auto=bool(auto))
+    return {"ok": True, "auto": bool(auto), "note": "自动检查已%s" % ("开启" if auto else "关闭")}
+
+
+def cn_update_check():
+    cur = ""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "package.json"), encoding="utf-8") as f:
+            cur = json.load(f).get("version", "")
+    except Exception:
+        pass
+    try:
+        raw, via = _cn_http("https://api.github.com/repos/%s/releases/latest" % CN_REPO)
+        d = json.loads(raw.decode("utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "current": cur, "error": "连不上 GitHub（镜像都试过了）：%s" % type(exc).__name__}
+    latest = (d.get("tag_name") or "").lstrip("v")
+    asset = ""
+    for a in d.get("assets") or []:
+        if a.get("name", "").endswith(".zip"):
+            asset = a.get("browser_download_url", "")
+            break
+    return {"ok": True, "current": cur, "latest": latest, "asset": asset, "via": via,
+            "notes": (d.get("body") or "")[:300],
+            "has_update": bool(latest) and _cn_ver(latest) > _cn_ver(cur)}
+
+
+def cn_update_apply():
+    chk = cn_update_check()
+    if not chk.get("ok"):
+        return chk
+    if not chk.get("has_update"):
+        return {"ok": True, "note": "已是最新（%s）" % chk.get("current")}
+    asset = chk.get("asset")
+    if not asset:
+        return {"ok": False, "error": "新版本没有 zip 资源"}
+    try:
+        raw, via = _cn_http(asset, timeout=180)
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": "下载失败：%s" % type(exc).__name__}
+    try:
+        import io as _io
+        import zipfile
+        here = os.path.dirname(os.path.abspath(__file__))
+        z = zipfile.ZipFile(_io.BytesIO(raw))
+        names = z.namelist()
+        keep_only = [n for n in names if n.endswith(("dist/index.js", "main.py", "plugin.json", "package.json"))]
+        if not keep_only:
+            return {"ok": False, "error": "包内没有可替换的文件"}
+        for n in keep_only:
+            rel = n.split("/", 1)[1] if n.split("/")[0] in ("upscale", "Vela", "vela") else n
+            dst = os.path.join(here, rel)
+            with open(dst, "wb") as f:
+                f.write(z.read(n))
+        return {"ok": True, "note": "已更新到 %s（经 %s），请重载插件" % (chk.get("latest"), via), "restart": True}
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": "安装失败：%s" % exc}
+
 
 class Plugin:
     async def _main(self):
@@ -556,6 +667,19 @@ class Plugin:
         return await self._run(self.floor.set_opt_in, bool(on), gameutil.running_appids())
 
     # ---- updates (py_modules/updater.py) ----
+
+    # ===== 中文版：更新检查 =====
+    async def cn_update_state(self):
+        return await self._run(cn_update_pref)
+
+    async def cn_update_auto(self, on):
+        return await self._run(cn_update_pref, bool(on))
+
+    async def cn_update_check(self):
+        return await self._run(cn_update_check, lock=False)
+
+    async def cn_update_apply(self):
+        return await self._run(cn_update_apply, lock=False)
 
     # ===== 中文版：排除游戏 / 系统文件包 =====
     async def excluded_list(self):
