@@ -1,10 +1,11 @@
 # vela-npu 仓库内文件校验清单
 # 用法：在仓库根目录执行   sha256sum -c SHA256SUMS
 # Release 资产（zip 包、sysfiles 的 5 个 .bin）见 SHA256SUMS.release
-# 生成：2026-12-01，逐 git blob 实算（11 个文件）
+# 生成：2026-12-01，逐 git blob 实算（12 个文件）
 
 2d65bb07163d19419f44b5ce4a45b34f624d9746df272de11684bcf327ce37f1  INSTALL.md
-082074526511d62d31154c5669804e74a6f5ea05884df8c7d380c51403de5144  README.md
+3561352afaab5129093bccf1a37f663bfdd5620255930095f1eecf74fc2fbc66  README.md
+7386535e728b10c8fd3bf4da2b9bbb59d86d37211c66591894273ce504e38cb4  SHA256SUMS.release
 7724a473cf95a368b66421971d9b29d90d11727abed08d85dfaa21860d3ca4ab  WORKBUDDY.md
 f47aa9aa2962ba782e274facabc2494dedec841d8f196cc5cae0bc71d9ec2aea  dist/README.md
 276736a8a2aae2375229f4a8a49f149cfc12f6869bc5054c3ccd1460dae28151  install.sh
