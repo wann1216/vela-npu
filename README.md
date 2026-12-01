@@ -11,10 +11,34 @@
 |---|---|---|
 | `fsr4npud-t8` | `/var/lib/vela-npu-fix/` | 支持 `FSR4NPUD_HVX_THREADS` 的 NPU 守护进程。原版在这台机器上 **3/4 线程算错**，本版固定 2 线程 |
 | `vela-npu-boot.service` | `/etc/systemd/system/` | sysext 合并后**补启动** `vela-npu`。sysext 自带的 unit 进不了开机事务，开机后 NPU 会不可用 |
-| `zz-vela-npu-thread2.conf` | `/etc/systemd/system/vela-npu.service.d/` | drop-in：固定 2 线程 + 图清单 22→32，多出来的包括 **Universal NPU Upscaler / FrameGen**，就是给非 FSR 游戏超分和补帧用的 |
+| `zz-vela-npu-thread2.conf` | `/etc/systemd/system/vela-npu.service.d/` | drop-in：固定 2 线程 + 图清单 22→**37**，多出来的包括 **Universal NPU Upscaler / FrameGen** 和下面那 5 张 sysfiles 图 |
 
 `patches/bootstrap.py` 会在插件首次加载时自动安装这三样（**幂等**：逐字节比对，内容没变就不动，
 只有守护进程或 drop-in 变了才重启 `vela-npu`，避免打断正在跑的游戏）。
+
+## 系统文件（Release `sysfiles-1`）
+
+Vela 面板里有一个 **「补齐系统文件」** 按钮。它从本仓库的 Release `sysfiles-1`
+下载 5 张 NPU 图，装到 `/var/lib/extensions/vela-npu-extra/`（sysext，`/usr` 只读），
+再 `systemd-sysext refresh` 叠加生效。
+
+这 5 张是 **非 QAT 的原图**，比 QAT 版快一截（package 23 里没有，package 25 才有）。
+缺了它们 Vela 会 fallback 到 QAT 版，**每帧多 3~4 ms**。
+
+| 文件 | 大小 | 用途 |
+|---|---:|---|
+| `qsr_m2x_540_d2s2.bin` | 233,472 | 通用超分 540p→1080p |
+| `qsr_m2x_360_d2s2.bin` | 167,936 | 通用超分 360p→720p |
+| `sesr_m11_540_d2s2_fast.bin` | 368,640 | Ultra 540p 快速版 |
+| `sesr_xl_540_aimet_c64.bin` | 823,296 | Ultra 540p 高画质 |
+| `mlfi_fused_320_w8a8.bin` | 7,069,696 | 帧生成 fused 320 |
+
+> ⚠️ **只放 .bin 不够，`--graphs` 白名单必须包含这 5 个图名。**
+> 守护进程按白名单开 socket，不在名单里的图**根本不会加载**，症状是「文件明明装上了，
+> 但帧率没变化」。`zz-vela-npu-thread2.conf` 里已补到 37 个图名（含这 5 个），
+> 如果你自己改过 drop-in，请确认这一项。
+
+面板上的按钮行为：**缺件时白底可点**；**文件齐全后变灰、不可点**（不缺就不给一个点了没用的按钮）。
 
 ## 安装
 
@@ -36,6 +60,28 @@ sudo bash install.sh
 ### 方式三：只要插件
 
 Release 里还有 `Vela-0.13.0-npu.zip`，Decky → 设置 → 开发者 → 从 zip 安装。
+
+## Release 清单
+
+| Tag | 资产 | 大小 | 说明 |
+|---|---|---:|---|
+| `v0.15.2-zh` | `vela-0.15.2-zh.zip` | 20,176,700 | **最新**，中文汉化版插件 |
+| `v0.13.0-npu` | `Vela-0.13.0-npu-full.zip` | 21,375,390 | 插件 + 系统件，推荐 |
+| `v0.13.0-npu` | `Vela-0.13.0-npu.zip` | 21,544,519 | 只要插件 |
+| `sysfiles-1` | 上面那 5 个 `.bin` | 合计 8.7 MB | 供面板「补齐系统文件」按钮下载 |
+
+## 校验
+
+```bash
+# 仓库内文件（在仓库根目录执行）
+sha256sum -c SHA256SUMS
+
+# Release 资产（先下载到当前目录，再对照 SHA256SUMS.release）
+sha256sum -c SHA256SUMS.release
+```
+
+`SHA256SUMS` 只列仓库里真实存在的文件，`SHA256SUMS.release` 列 Release 资产。
+两者分开是因为 `sha256sum -c` 遇到不存在的文件会直接报错退出。
 
 ## 前提
 
@@ -62,10 +108,15 @@ sudo bash uninstall.sh
 WORKBUDDY.md            给 AI 的安装 runbook
 INSTALL.md              给人看的说明
 install.sh / uninstall.sh
+SHA256SUMS              仓库内文件校验清单
+SHA256SUMS.release      Release 资产校验清单
 system/npu-fix/         改版 NPU 守护进程
-system/systemd/         开机补启 unit + 线程数 drop-in
+system/systemd/         开机补启 unit + 线程数/图清单 drop-in
 patches/bootstrap.py    插件内负责自动安装上述部件
 ```
+
+sysfiles 的 5 个 `.bin` **不在仓库里**（8.7 MB 二进制，放 Release 更合适），
+路径为 `releases/download/sysfiles-1/<文件名>`。
 
 ## 许可
 
