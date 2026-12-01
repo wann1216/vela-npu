@@ -1,0 +1,18 @@
+# vela-npu Release 资产校验清单
+# 用法：先把要校验的资产下载到当前目录，再执行  sha256sum -c SHA256SUMS.release
+#       （缺某个文件时该行会报 FAILED, No such file，属正常，忽略即可）
+# 生成：2026-12-01，三个 zip 均完整下载后实算，5 个 .bin 与本地已安装文件逐一比对过
+
+# ---- Release: sysfiles-1（Vela 面板「补齐系统文件」下载的 5 张 NPU 图）----
+bea8123d718ebae60b5f52fe26123659e0d00fab0d4172030a10beaf07bdb90b  qsr_m2x_360_d2s2.bin
+8fd6d09a4359552958073de1908ca08b2425dc73802577a7102923f6749ebfc0  qsr_m2x_540_d2s2.bin
+fe9a9c94554427c39fd2a5db7cc3e6c0530dd8a8ddc4edd1a291265051c6e069  sesr_m11_540_d2s2_fast.bin
+bb26cbc1a3d8bda960db1b9425ef7636c564b890ed3b9757e4adaac6beea7324  sesr_xl_540_aimet_c64.bin
+058bfedad150ebc915dee0aa1bd13ddf393de32992f67f83b759aa781e65b45f  mlfi_fused_320_w8a8.bin
+
+# ---- Release: v0.15.2-zh（最新，中文版插件）----
+294a61b842073727b2cec49fd9f04fe17d9284ad11f6ab3cc4a0f70360a187c1  vela-0.15.2-zh.zip
+
+# ---- Release: v0.13.0-npu（插件 + 系统件完整包）----
+6c52cd6ad1d04ac57086f71c56fd657cd07366dd1c9703254e87956db60793f5  Vela-0.13.0-npu-full.zip
+d0686105c0325e51595fae8a0a3d8dffda778cd34e56c149305c50dc24aad686  Vela-0.13.0-npu.zip
