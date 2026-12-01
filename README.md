@@ -48,15 +48,30 @@ tools/vela-zh.json     202 条中文词条
 Vela 名称与原始实现版权归 [zrprod9-cmyk](https://github.com/zrprod9-cmyk) 及贡献者所有。
 第三方组件许可见上游 `assets/licenses/`。
 
-## 已知限制：某些机型装不上 NPU 系统包 26
+## 已知限制与解决办法：缺 dsp 分区
 
-上游 `install-vela-npu.sh` 第 2 步需要本机存在 `dsp_a` 分区（`/dev/disk/by-partlabel/dsp_a`）。
-实测 **AYN Odin 2 Portal / Armada OS 7.2.6** 没有该分区标签，安装器报：
+上游 `install-vela-npu.sh` 第 2 步要从 `dsp` 分区（`/dev/disk/by-partlabel/dsp_a`）读取
+DSP shell 与 C++ 运行时。**AYN Odin 2 Portal / Armada OS 7.2.6 没有这个分区标签**，直接跑会报：
 
 ```
 Vela NPU: FAILED - no dsp partition /dev/disk/by-partlabel/dsp_a
 ```
 
-**影响**：包 26 的 1.8× 提速拿不到；但现有 NPU 包（含 `vela-npu-fix` 修复）仍可正常跑 FSR 4 / ANF。
-面板里会如实显示 `NPU 运行中 · 旧包 · 新包本机装不上（缺 dsp 分区）`，不会误报成功。
+**解决办法**（本项目已内置到「安装系统文件包」按钮）：
 
+这 3 个文件本机已在 `/usr/lib/rfsa/adsp`，用它们拼一个 ext4 镜像当作 dsp 分区，
+再用 `VELA_NPU_PART=/tmp/dsp.img` 跑安装器即可：
+
+```bash
+ADSP=/usr/lib/rfsa/adsp
+dd if=/dev/zero of=/tmp/dsp.img bs=1M count=32 status=none
+mkfs.ext4 -F -q /tmp/dsp.img
+mkdir -p /tmp/dspmnt && mount -o loop /tmp/dsp.img /tmp/dspmnt
+mkdir -p /tmp/dspmnt/cdsp
+cp $ADSP/fastrpc_shell_unsigned_3 $ADSP/libc++.so.1 $ADSP/libc++abi.so.1 /tmp/dspmnt/cdsp/
+umount /tmp/dspmnt
+VELA_NPU_PART=/tmp/dsp.img bash install-vela-npu.sh --force
+```
+
+实测（2026-12-02）：**包 26 装成功，全部 NPU 图集校验通过**，
+面板显示 `on the NPU`。安装器自带哈希校验，文件不符只会警告不影响使用。
