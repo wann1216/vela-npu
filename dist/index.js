@@ -1433,6 +1433,27 @@ function Content() {
     }, []);
     const cnRefreshPkg = async () => { try { const r = await cnPkgStatus(); if (r && r.ok) setCnPkg(r); } catch (e) {} };
     SP_REACT.useEffect(() => { cnRefreshPkg(); }, []);
+    // 每天最多查一次新版；有新版直接弹通知，不再占面板位置
+    SP_REACT.useEffect(() => {
+        (async () => {
+            try {
+                const KEY = "vela-cn-upd-checked-at";
+                const now = Date.now();
+                const last = Number(window.localStorage.getItem(KEY) || 0);
+                if (now - last < 24 * 3600 * 1000) return;
+                const r = await cnUpdCheck();
+                if (!r || !r.ok) return;
+                window.localStorage.setItem(KEY, String(now));
+                if (r.has_update) {
+                    toaster.toast({
+                        title: "Vela 中文版有新版本",
+                        body: "v" + r.latest + " 可用（wann1216/vela-cn）",
+                        duration: 8000
+                    });
+                }
+            } catch (e) { /* 通知失败不影响使用 */ }
+        })();
+    }, []);
     SP_REACT.useEffect(() => {
         let alive = true;
         (async () => {
@@ -1475,8 +1496,8 @@ function Content() {
                 SP_JSX.jsx("div", { style: { fontSize: 10.5, color: done ? "#4ade80" : "#fcd34d" }, children: cnPkg ? (got + "/" + tot) : "…" })
             ] }),
             SP_JSX.jsx("div", { style: { fontSize: 10.5, lineHeight: 1.5, color: "#94a3b8" }, children:
-                done ? "全部已安装（Vela v" + (cnPkg?.version || "") + "）。需要重装或修复时再点上面。" 
-                     : "Vela v" + (cnPkg?.version || "") + " · 还差 " + left + " 项。超分和帧生成要靠 NPU 模型跑，缺了就装。" }),
+                done ? "全部已安装。需要重装或修复时再点上面。"
+                     : "还差 " + left + " 项。超分和帧生成要靠 NPU 模型跑，缺了就装。" }),
             SP_JSX.jsx(VelaBtn, {
                 variant: "tile", busy: cnBusy === "npu", disabled: done,
                 onClick: async () => {
