@@ -636,7 +636,7 @@ const cnNpuInstall = callable("npu_install");
 const cnNpuState = callable("npu_state");
 const TABS = [
     { id: "upscale", label: "超分" },
-    { id: "fg", label: "插帧" },
+    { id: "fg", label: "帧生成" },
     { id: "system", label: "系统" },
 ];
 const PILL_STYLES = {
@@ -1432,24 +1432,29 @@ function Content() {
         return () => { alive = false; };
     }, [game?.appid]);
     const cnIsExcluded = !!(cnEx && game?.appid && cnEx.includes(String(game.appid)));
+    const renderCnExclude = () => (SP_JSX.jsx(DFL.PanelSectionRow, {
+        children: SP_JSX.jsx(VelaToggleRow, {
+            label: "从 Vela 排除此游戏",
+            description: "不加载超分与帧生成，下次启动生效",
+            checked: cnIsExcluded,
+            disabled: !game?.appid,
+            busy: cnBusy === "ex",
+            onChange: async (v) => {
+                if (!game?.appid) { setCnMsg("先打开一个游戏的页面"); return; }
+                setCnBusy("ex");
+                try {
+                    const r = await cnExcludedSet(String(game.appid), !!v);
+                    if (r && r.ok) { setCnEx(r.list || []); setCnMsg(r.note || ""); }
+                    else setCnMsg("操作失败： " + (r && r.error || "未知错误"));
+                } catch (e) { setCnMsg("操作失败：" + String(e)); }
+                finally { setCnBusy(""); }
+            }
+        })
+    }));
     const renderCnExtras = () => (SP_JSX.jsx(DFL.PanelSectionRow, {
         children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
-            SP_JSX.jsxs("div", { style: { fontSize: 11, color: "#94a3b8", textTransform: "uppercase", letterSpacing: 0.6 }, children: ["其他"] }),
-            SP_JSX.jsx(VelaBtn, {
-                variant: "tile", active: cnIsExcluded, busy: cnBusy === "ex",
-                onClick: async () => {
-                    if (!game?.appid) { setCnMsg("先打开一个游戏的页面"); return; }
-                    setCnBusy("ex");
-                    try {
-                        const r = await cnExcludedSet(String(game.appid), !cnIsExcluded);
-                        if (r && r.ok) { setCnEx(r.list || []); setCnMsg(r.note || ""); }
-                        else setCnMsg("操作失败： " + (r && r.error || "未知错误"));
-                    } catch (e) { setCnMsg("操作失败：" + String(e)); }
-                    finally { setCnBusy(""); }
-                },
-                children: [SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 700 }, children: cnIsExcluded ? "已排除此游戏" : "排除此游戏" }),
-                           SP_JSX.jsx("div", { style: { fontSize: 10.5, color: "#94a3b8" }, children: cnIsExcluded ? "点一下恢复对它启用 Vela" : "点一下让 Vela 不再管这个游戏" })]
-            }),
+            SP_JSX.jsx("div", { style: { fontSize: 12, fontWeight: 700, color: "#fff" }, children: "系统文件（NPU 模型）" }),
+            SP_JSX.jsx("div", { style: { fontSize: 10.5, lineHeight: 1.5, color: "#94a3b8" }, children: "Vela 的超分和帧生成要靠 NPU 模型跑。缺了就在这里装——从 GitHub 下载系统扩展（约 145MB），装完重启主机生效。" }),
             SP_JSX.jsx(VelaBtn, {
                 variant: "tile", busy: cnBusy === "npu",
                 onClick: async () => {
@@ -1460,13 +1465,13 @@ function Content() {
                     } catch (e) { setCnMsg("失败：" + String(e)); }
                     finally { setCnBusy(""); }
                 },
-                children: [SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 700 }, children: "安装系统文件包" }),
-                           SP_JSX.jsx("div", { style: { fontSize: 10.5, color: "#94a3b8" }, children: "FSR 4 在 NPU 上运行所需的系统扩展（约 145MB）" })]
+                children: [SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 700 }, children: "安装 / 更新系统文件包" }),
+                           SP_JSX.jsx("div", { style: { fontSize: 10.5, color: "#94a3b8" }, children: "NPU 模型与运行库，一键从 GitHub 获取" })]
             }),
             cnMsg ? SP_JSX.jsx("div", { style: { fontSize: 10.5, color: "#cbd5e1" }, children: cnMsg }) : null
         ] })
     }));
-    return (SP_JSX.jsxs(DFL.Focusable, { onButtonDown: onButtonDown, "flow-children": "column", style: { paddingBottom: 36 }, children: [SP_JSX.jsx("style", { children: VELA_CSS }), SP_JSX.jsxs(DFL.PanelSection, { children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { ...CARD, padding: "7px 9px", marginBottom: 6 }, children: !game ? (SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 600, color: "#fff" }, children: "未打开游戏" })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }, children: [SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 700, color: "#fff", ...ELLIPSIS }, children: game.name }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 4, fontSize: 10.5, flexShrink: 0, color: needRestart ? "#fcd34d" : "#cbd5e1" }, children: [SP_JSX.jsx(TabDot, { color: ready ? headerDot : DOT_MUTED }), SP_JSX.jsx("span", { children: ready ? headerStatus : "加载中" })] })] }), ready && (SP_JSX.jsxs("div", { style: { display: "flex", flexWrap: "nowrap", alignItems: "center", gap: 5, marginTop: 5, overflow: "hidden" }, children: [SP_JSX.jsx(StatusPill, { text: srPillText, tone: srPillTone }), SP_JSX.jsx(StatusPill, { text: fgPillText, tone: fgPillTone })] }))] })) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Focusable, { style: { display: "flex", gap: 5, marginBottom: 7 }, "flow-children": "row", children: TABS.map((tb) => {
+    return (SP_JSX.jsxs(DFL.Focusable, { onButtonDown: onButtonDown, "flow-children": "column", style: { paddingBottom: 36 }, children: [SP_JSX.jsx("style", { children: VELA_CSS }), SP_JSX.jsxs(DFL.PanelSection, { children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { ...CARD, padding: "7px 9px", marginBottom: 6 }, children: !game ? (SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 600, color: "#fff" }, children: "未打开游戏" })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }, children: [SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 700, color: "#fff", ...ELLIPSIS }, children: game.name }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 4, fontSize: 10.5, flexShrink: 0, color: needRestart ? "#fcd34d" : "#cbd5e1" }, children: [SP_JSX.jsx(TabDot, { color: ready ? headerDot : DOT_MUTED }), SP_JSX.jsx("span", { children: ready ? headerStatus : "加载中" })] })] }), ready && (SP_JSX.jsxs("div", { style: { display: "flex", flexWrap: "nowrap", alignItems: "center", gap: 5, marginTop: 5, overflow: "hidden" }, children: [SP_JSX.jsx(StatusPill, { text: srPillText, tone: srPillTone }), SP_JSX.jsx(StatusPill, { text: fgPillText, tone: fgPillTone })] }))] })) }) }), renderCnExclude(), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Focusable, { style: { display: "flex", gap: 5, marginBottom: 7 }, "flow-children": "row", children: TABS.map((tb) => {
                                 const act = tab === tb.id;
                                 let dotColor = null;
                                 if (tb.id === "upscale" && srTabOn)
