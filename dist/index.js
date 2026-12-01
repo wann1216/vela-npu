@@ -1425,7 +1425,8 @@ function Content() {
     };
     const [cnEx, setCnEx] = SP_REACT.useState(null);
     const [cnBusy, setCnBusy] = SP_REACT.useState("");
-    const [cnMsg, setCnMsg] = SP_REACT.useState("");
+    const [cnExMsg, setCnExMsg] = SP_REACT.useState("");
+    const [cnPkgMsg, setCnPkgMsg] = SP_REACT.useState("");
     const [cnUpdAutoOn, setCnUpdAutoOn] = SP_REACT.useState(true);
     const [cnPkg, setCnPkg] = SP_REACT.useState(null);
     SP_REACT.useEffect(() => {
@@ -1473,13 +1474,13 @@ function Content() {
             disabled: !game?.appid,
             busy: cnBusy === "ex",
             onChange: async (v) => {
-                if (!game?.appid) { setCnMsg("先打开一个游戏的页面"); return; }
+                if (!game?.appid) { setCnExMsg("先打开一个游戏的页面"); return; }
                 setCnBusy("ex");
                 try {
                     const r = await cnExcludedSet(String(game.appid), !!v);
-                    if (r && r.ok) { setCnEx(r.list || []); setCnMsg(r.note || ""); }
-                    else setCnMsg("操作失败： " + (r && r.error || "未知错误"));
-                } catch (e) { setCnMsg("操作失败：" + String(e)); }
+                    if (r && r.ok) { setCnEx(r.list || []); setCnExMsg(r.note || ""); }
+                    else setCnExMsg("操作失败： " + (r && r.error || "未知错误"));
+                } catch (e) { setCnExMsg("操作失败：" + String(e)); }
                 finally { setCnBusy(""); }
             }
         }) })
@@ -1503,18 +1504,18 @@ function Content() {
                 variant: "tile", busy: cnBusy === "npu", disabled: done,
                 onClick: async () => {
                     if (done) return;
-                    setCnBusy("npu"); setCnMsg("正在安装系统文件包…");
+                    setCnBusy("npu"); setCnPkgMsg("正在安装系统文件包…");
                     try {
                         const r = await cnNpuInstall();
-                        setCnMsg(r && r.ok ? (r.note || "安装已开始") : ("失败： " + (r && r.error || "未知错误")));
+                        setCnPkgMsg(r && r.ok ? (r.note || "安装已开始") : ("失败： " + (r && r.error || "未知错误")));
                         await cnRefreshPkg();
-                    } catch (e) { setCnMsg("失败：" + String(e)); }
+                    } catch (e) { setCnPkgMsg("失败：" + String(e)); }
                     finally { setCnBusy(""); }
                 },
                 children: [SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 700, color: done ? "#64748b" : "#fff" }, children: done ? "已全部安装" : (left >= tot ? "安装系统文件包" : "更新剩下的 " + left + " 项") }),
                            SP_JSX.jsx("div", { style: { fontSize: 10.5, color: done ? "#475569" : "#94a3b8" }, children: done ? "无需操作" : "从 GitHub 获取（经国内镜像，约 145MB）" })]
             }),
-            cnMsg ? SP_JSX.jsx("div", { style: { fontSize: 10.5, color: "#cbd5e1" }, children: cnMsg }) : null
+            cnPkgMsg ? SP_JSX.jsx("div", { style: { fontSize: 10.5, color: "#cbd5e1" }, children: cnPkgMsg }) : null
         ] })
     })); };
     const renderCnUpdate = () => (SP_JSX.jsx(DFL.PanelSectionRow, {
