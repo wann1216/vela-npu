@@ -228,6 +228,49 @@ def cn_update_apply():
         return {"ok": False, "error": "安装失败：%s" % exc}
 
 
+# ===== 中文版：系统文件（NPU 模型）安装进度 =====
+CN_PKG_ITEMS = [
+    ("主扩展包", "ext:armada-vela-npu.raw"),
+    ("QNN 运行库", "ext:armada-vela-npu-qnn"),
+    ("附加模型包", "ext:vela-npu-extra"),
+    ("NPU 监听服务", "svc:vela-npu-listener.service"),
+    ("设备节点初始化", "svc:vela-npu-setup.service"),
+]
+CN_EXT_DIRS = ("/var/lib/extensions", "/run/extensions", "/etc/extensions")
+
+
+def _cn_svc_active(unit):
+    try:
+        p = subprocess.run(["systemctl", "is-active", unit], capture_output=True, text=True, timeout=8)
+        return p.stdout.strip() in ("active", "exited", "running")
+    except Exception:
+        return False
+
+
+def cn_pkg_status():
+    items, ok_n = [], 0
+    for name, probe in CN_PKG_ITEMS:
+        if probe.startswith("svc:"):
+            good = _cn_svc_active(probe[4:])
+        elif probe.startswith("ext:"):
+            name = probe[4:]
+            good = any(os.path.exists(os.path.join(d, name)) for d in CN_EXT_DIRS)
+        else:
+            good = os.path.exists(probe)
+        if good:
+            ok_n += 1
+        items.append({"name": name, "ok": good})
+    ver = ""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "package.json"), encoding="utf-8") as f:
+            ver = json.load(f).get("version", "")
+    except Exception:
+        pass
+    return {"ok": True, "version": ver, "installed": ok_n,
+            "total": len(CN_PKG_ITEMS), "items": items,
+            "complete": ok_n == len(CN_PKG_ITEMS)}
+
+
 class Plugin:
     async def _main(self):
         home, settings = decky.DECKY_USER_HOME, decky.DECKY_PLUGIN_SETTINGS_DIR
@@ -667,6 +710,9 @@ class Plugin:
         return await self._run(self.floor.set_opt_in, bool(on), gameutil.running_appids())
 
     # ---- updates (py_modules/updater.py) ----
+
+    async def cn_pkg_status(self):
+        return await self._run(cn_pkg_status)
 
     # ===== 中文版：更新检查 =====
     async def cn_update_state(self):
