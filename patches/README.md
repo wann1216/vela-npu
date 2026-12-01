@@ -1,6 +1,11 @@
 # 对插件的改动
 
-`main.py` 的 `_main()` 开头加了三行调用（其余代码未改）：
+本目录是**上游 Vela 插件没有、但本机实测必须改的**几个文件。重装插件后请按下面的说明
+把它们放回 `py_modules/`，否则会退回有缺陷的原版。
+
+## 1. `main.py`（三行调用）
+
+`_main()` 开头加了一段调用（其余代码未改）：
 
 ```diff
      async def _main(self):
@@ -13,4 +18,36 @@
 +            decky.logger.error(f"bootstrap: {e}")
 ```
 
-`bootstrap.py` 见同目录，随插件放到 `py_modules/bootstrap.py`。
+## 2. `bootstrap.py`
+
+随插件放到 `py_modules/bootstrap.py`。从 `system/` 读三个系统件装到系统里，
+逐字节比对、幂等，内容没变就不动。
+
+## 3. `extras.py`（面板「补齐系统文件」按钮的后端）
+
+随插件放到 `py_modules/extras.py`。**这是改过的版本**，原版有三个实测出来的问题：
+
+| 问题 | 原版行为 | 本版 |
+|---|---|---|
+| 下载源 | 三个源各试**一次** | 3 轮 × 3 源轮转，任一成功即止 |
+| 镜像 | `ghproxy.net` + `gh-proxy.com` | `ghproxy.net` + `ghfast.top`（`gh-proxy.com` 实测 0/3 全断，剔除） |
+| 校验 | 只比字节数 | 字节数 + **SHA256**（`SYS_SHA256`，5 个文件全有） |
+
+**为什么必须改**：到 GitHub 的线路是**概率性** TLS 中断，不是稳定的通或断。
+2026-12-01 实测单次成功率：直链 3/5、`ghproxy.net` 2/3、`ghfast.top` 2/3、`gh-proxy.com` 0/3。
+原版三源各一次，5 个文件整套只有约八成能装完；用户会随机遇到「下载失败：xxx.bin」。
+
+只比大小也挡不住**镜像返回 HTML 错误页**和 **CDN 半截缓存** —— 这两种情况大小可能凑巧对，
+但内容已经坏了，装进去 NPU 会加载失败。SHA256 能拦住。
+
+## 重装插件后的恢复步骤
+
+```bash
+P=~/homebrew/plugins/Vela
+cp patches/bootstrap.py $P/py_modules/
+cp patches/extras.py    $P/py_modules/
+# main.py 的三行调用按上面 diff 手工加回
+sudo systemctl restart plugin_loader
+```
+
+然后看面板：系统文件卡片应显示 `5/5 已就位`，按钮为灰色（不缺件）。
