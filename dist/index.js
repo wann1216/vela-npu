@@ -1496,8 +1496,9 @@ function Content() {
                 SP_JSX.jsx("div", { style: { fontSize: 10.5, color: done ? "#4ade80" : "#fcd34d" }, children: cnPkg ? (got + "/" + tot) : "…" })
             ] }),
             SP_JSX.jsx("div", { style: { fontSize: 10.5, lineHeight: 1.5, color: "#94a3b8" }, children:
-                done ? "全部已安装。需要重装或修复时再点上面。"
-                     : "还差 " + left + " 项。超分和帧生成要靠 NPU 模型跑，缺了就装。" }),
+                (cnPkg && cnPkg.npu_alive ? "NPU 运行中 · " : "NPU 未运行 · ") + (cnPkg?.pkg || "") +
+                     (cnPkg && !cnPkg.can_upgrade ? " · 新包本机装不上（缺 dsp 分区）" : "") +
+                     (done ? " · 全部已安装" : " · 还差 " + left + " 项") }),
             SP_JSX.jsx(VelaBtn, {
                 variant: "tile", busy: cnBusy === "npu", disabled: done,
                 onClick: async () => {
