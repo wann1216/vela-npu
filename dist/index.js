@@ -344,7 +344,7 @@ var en = {
 // you change the model in the game in real time"; speed = the game's own DLSS / FSR preset; no second upscale.
 const NAME = "Vela";
 // = package.json "version" (build_zip.py refuses a zip where they differ)
-const VERSION = "0.15.7";
+const VERSION = "0.15.7-cn2";
 // the public installer of the Vela NPU system part (REL/repo/npu, release asset of the same tag); zrprod9-cmyk = the GitHub
 // account, set by tools/set_release_repo.py before the public build
 const NPU_INSTALL_CMD = "curl -fsSL https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh | sudo sh";
