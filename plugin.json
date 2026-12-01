@@ -1,0 +1,24 @@
+{
+  "name": "Vela",
+  "author": "zrpro",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": [
+      "upscaling",
+      "vela",
+      "gamescope",
+      "sgsr",
+      "fsr",
+      "chinese"
+    ],
+    "description": "Vela 中文版：骁龙掌机按游戏超分。FSR 4（NPU）、FSR 3 或 SGSR 2 替代游戏自带 DLSS/FSR；本版含完整汉化、游戏排除与一键安装系统文件包。",
+    "image": "https://raw.githubusercontent.com/zrprod9-cmyk/vela/main/docs/icon.png"
+  },
+  "license": "GPL-3.0-only",
+  "armada": {
+    "launch": {
+      "wrapper": "~/.local/share/vela/bin/vela-launch"
+    }
+  }
+}
