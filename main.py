@@ -274,8 +274,21 @@ def cn_pkg_status():
             ver = json.load(f).get("version", "")
     except Exception:
         pass
+    # 包年代：raw 体积与修改时间只能粗判（无 VERSION 文件）
+    pkg = "未知"; npu_alive = False
+    try:
+        raw = "/var/lib/extensions/armada-vela-npu.raw"
+        if os.path.exists(raw):
+            mb = os.path.getsize(raw) / 1024 / 1024
+            pkg = "包 26" if mb >= 140 else "旧包（%dMB，包 26 需 145MB）" % int(mb)
+        p = subprocess.run(["pgrep", "-f", "fsr4npud"], capture_output=True, text=True, timeout=8)
+        npu_alive = bool(p.stdout.strip())
+    except Exception:
+        pass
+    can_upgrade = os.path.exists("/dev/disk/by-partlabel/dsp_a")
     return {"ok": True, "version": ver, "installed": ok_n,
             "total": len(CN_PKG_ITEMS), "items": items,
+            "pkg": pkg, "npu_alive": npu_alive, "can_upgrade": can_upgrade,
             "complete": ok_n == len(CN_PKG_ITEMS)}
 
 
