@@ -47,3 +47,16 @@ tools/vela-zh.json     202 条中文词条
 上游 Vela 插件本体为 **GPL-3.0**，本仓库的修改（词条、脚本、增补功能）同样以 **GPL-3.0** 发布，见 `LICENSE`。
 Vela 名称与原始实现版权归 [zrprod9-cmyk](https://github.com/zrprod9-cmyk) 及贡献者所有。
 第三方组件许可见上游 `assets/licenses/`。
+
+## 已知限制：某些机型装不上 NPU 系统包 26
+
+上游 `install-vela-npu.sh` 第 2 步需要本机存在 `dsp_a` 分区（`/dev/disk/by-partlabel/dsp_a`）。
+实测 **AYN Odin 2 Portal / Armada OS 7.2.6** 没有该分区标签，安装器报：
+
+```
+Vela NPU: FAILED - no dsp partition /dev/disk/by-partlabel/dsp_a
+```
+
+**影响**：包 26 的 1.8× 提速拿不到；但现有 NPU 包（含 `vela-npu-fix` 修复）仍可正常跑 FSR 4 / ANF。
+面板里会如实显示 `NPU 运行中 · 旧包 · 新包本机装不上（缺 dsp 分区）`，不会误报成功。
+
