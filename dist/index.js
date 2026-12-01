@@ -633,6 +633,7 @@ const appName = (appid, fallback) => {
 const cnExcludedList = callable("excluded_list");
 const cnExcludedSet = callable("excluded_set");
 const cnNpuInstall = callable("npu_install");
+const cnPkgStatus = callable("cn_pkg_status");
 const cnNpuState = callable("npu_state");
 const cnUpdState = callable("cn_update_state");
 const cnUpdAuto = callable("cn_update_auto");
@@ -1426,9 +1427,12 @@ function Content() {
     const [cnBusy, setCnBusy] = SP_REACT.useState("");
     const [cnMsg, setCnMsg] = SP_REACT.useState("");
     const [cnUpdAutoOn, setCnUpdAutoOn] = SP_REACT.useState(true);
+    const [cnPkg, setCnPkg] = SP_REACT.useState(null);
     SP_REACT.useEffect(() => {
         (async () => { try { const r = await cnUpdState(); if (r && r.ok) setCnUpdAutoOn(!!r.auto); } catch (e) {} })();
     }, []);
+    const cnRefreshPkg = async () => { try { const r = await cnPkgStatus(); if (r && r.ok) setCnPkg(r); } catch (e) {} };
+    SP_REACT.useEffect(() => { cnRefreshPkg(); }, []);
     SP_REACT.useEffect(() => {
         let alive = true;
         (async () => {
@@ -1459,26 +1463,38 @@ function Content() {
             }
         }) })
     }));
-    const renderCnExtras = () => (SP_JSX.jsx(DFL.PanelSectionRow, {
+    const renderCnExtras = () => {
+        const tot = cnPkg ? cnPkg.total : 5;
+        const got = cnPkg ? cnPkg.installed : 0;
+        const done = !!(cnPkg && cnPkg.complete);
+        const left = Math.max(0, tot - got);
+        return (SP_JSX.jsx(DFL.PanelSectionRow, {
         children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6, marginTop: 11 }, children: [
-            SP_JSX.jsx("div", { style: { fontSize: 12, fontWeight: 700, color: "#fff", marginBottom: 1 }, children: "系统文件（NPU 模型）" }),
-            SP_JSX.jsx("div", { style: { fontSize: 10.5, lineHeight: 1.5, color: "#94a3b8" }, children: "Vela 的超分和帧生成要靠 NPU 模型跑。缺了就在这里装——从 GitHub 下载系统扩展（约 145MB），装完重启主机生效。" }),
+            SP_JSX.jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline" }, children: [
+                SP_JSX.jsx("div", { style: { fontSize: 12, fontWeight: 700, color: "#fff" }, children: "系统文件（NPU 模型）" }),
+                SP_JSX.jsx("div", { style: { fontSize: 10.5, color: done ? "#4ade80" : "#fcd34d" }, children: cnPkg ? (got + "/" + tot) : "…" })
+            ] }),
+            SP_JSX.jsx("div", { style: { fontSize: 10.5, lineHeight: 1.5, color: "#94a3b8" }, children:
+                done ? "全部已安装（Vela v" + (cnPkg?.version || "") + "）。需要重装或修复时再点上面。" 
+                     : "Vela v" + (cnPkg?.version || "") + " · 还差 " + left + " 项。超分和帧生成要靠 NPU 模型跑，缺了就装。" }),
             SP_JSX.jsx(VelaBtn, {
-                variant: "tile", busy: cnBusy === "npu",
+                variant: "tile", busy: cnBusy === "npu", disabled: done,
                 onClick: async () => {
+                    if (done) return;
                     setCnBusy("npu"); setCnMsg("正在安装系统文件包…");
                     try {
                         const r = await cnNpuInstall();
                         setCnMsg(r && r.ok ? (r.note || "安装已开始") : ("失败： " + (r && r.error || "未知错误")));
+                        await cnRefreshPkg();
                     } catch (e) { setCnMsg("失败：" + String(e)); }
                     finally { setCnBusy(""); }
                 },
-                children: [SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 700 }, children: "安装 / 更新系统文件包" }),
-                           SP_JSX.jsx("div", { style: { fontSize: 10.5, color: "#94a3b8" }, children: "NPU 模型与运行库，一键从 GitHub 获取" })]
+                children: [SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 700, color: done ? "#64748b" : "#fff" }, children: done ? "已全部安装" : (left >= tot ? "安装系统文件包" : "更新剩下的 " + left + " 项") }),
+                           SP_JSX.jsx("div", { style: { fontSize: 10.5, color: done ? "#475569" : "#94a3b8" }, children: done ? "无需操作" : "从 GitHub 获取（经国内镜像，约 145MB）" })]
             }),
             cnMsg ? SP_JSX.jsx("div", { style: { fontSize: 10.5, color: "#cbd5e1" }, children: cnMsg }) : null
         ] })
-    }));
+    })); };
     const renderCnUpdate = () => (SP_JSX.jsx(DFL.PanelSectionRow, {
         children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 3, marginTop: 12, opacity: 0.75 }, children: [
             SP_JSX.jsx("div", { style: { fontSize: 11, fontWeight: 700, color: "#cbd5e1" }, children: "Vela 中文版 v" + VERSION }),
