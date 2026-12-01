@@ -634,6 +634,10 @@ const cnExcludedList = callable("excluded_list");
 const cnExcludedSet = callable("excluded_set");
 const cnNpuInstall = callable("npu_install");
 const cnNpuState = callable("npu_state");
+const cnUpdState = callable("cn_update_state");
+const cnUpdAuto = callable("cn_update_auto");
+const cnUpdCheck = callable("cn_update_check");
+const cnUpdApply = callable("cn_update_apply");
 const TABS = [
     { id: "upscale", label: "超分" },
     { id: "fg", label: "帧生成" },
@@ -1421,6 +1425,10 @@ function Content() {
     const [cnEx, setCnEx] = SP_REACT.useState(null);
     const [cnBusy, setCnBusy] = SP_REACT.useState("");
     const [cnMsg, setCnMsg] = SP_REACT.useState("");
+    const [cnUpdAutoOn, setCnUpdAutoOn] = SP_REACT.useState(true);
+    SP_REACT.useEffect(() => {
+        (async () => { try { const r = await cnUpdState(); if (r && r.ok) setCnUpdAutoOn(!!r.auto); } catch (e) {} })();
+    }, []);
     SP_REACT.useEffect(() => {
         let alive = true;
         (async () => {
@@ -1471,6 +1479,44 @@ function Content() {
             cnMsg ? SP_JSX.jsx("div", { style: { fontSize: 10.5, color: "#cbd5e1" }, children: cnMsg }) : null
         ] })
     }));
+    const renderCnUpdate = () => (SP_JSX.jsx(DFL.PanelSectionRow, {
+        children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6, marginTop: 11 }, children: [
+            SP_JSX.jsx("div", { style: { fontSize: 12, fontWeight: 700, color: "#fff" }, children: "更新" }),
+            SP_JSX.jsx(VelaToggleRow, {
+                label: "自动检查更新",
+                description: "每天查一次，只取版本号；经国内镜像，不用梯子",
+                checked: cnUpdAutoOn,
+                busy: cnBusy === "updAuto",
+                onChange: async (v) => {
+                    setCnBusy("updAuto");
+                    try { const r = await cnUpdAuto(!!v); if (r && r.ok) setCnUpdAutoOn(!!r.auto); }
+                    catch (e) { setCnMsg("设置失败：" + String(e)); }
+                    finally { setCnBusy(""); }
+                }
+            }),
+            SP_JSX.jsx(VelaBtn, {
+                variant: "tile", busy: cnBusy === "upd",
+                onClick: async () => {
+                    setCnBusy("upd"); setCnMsg("正在检查更新…");
+                    try {
+                        const r = await cnUpdCheck();
+                        if (!r || !r.ok) { setCnMsg("检查失败：" + (r && r.error || "未知错误")); return; }
+                        if (r.has_update) {
+                            setCnMsg("发现新版本 " + r.latest + "，正在更新…");
+                            const a = await cnUpdApply();
+                            setCnMsg(a && a.ok ? (a.note || "已更新") : ("更新失败：" + (a && a.error || "")));
+                        } else {
+                            setCnMsg("已是最新（" + r.current + (r.via ? " · 经 " + r.via : "") + "）");
+                        }
+                    } catch (e) { setCnMsg("检查失败：" + String(e)); }
+                    finally { setCnBusy(""); }
+                },
+                children: [SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 700 }, children: "检查更新" }),
+                           SP_JSX.jsx("div", { style: { fontSize: 10.5, color: "#94a3b8" }, children: "从 GitHub（wann1216/vela-cn）获取新版" })]
+            }),
+            cnMsg ? SP_JSX.jsx("div", { style: { fontSize: 10.5, color: "#cbd5e1" }, children: cnMsg }) : null
+        ] })
+    }));
     return (SP_JSX.jsxs(DFL.Focusable, { onButtonDown: onButtonDown, "flow-children": "column", style: { paddingBottom: 36 }, children: [SP_JSX.jsx("style", { children: VELA_CSS }), SP_JSX.jsxs(DFL.PanelSection, { children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { ...CARD, padding: "7px 9px", marginBottom: 6 }, children: !game ? (SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 600, color: "#fff" }, children: "未打开游戏" })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }, children: [SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 700, color: "#fff", ...ELLIPSIS }, children: game.name }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 4, fontSize: 10.5, flexShrink: 0, color: needRestart ? "#fcd34d" : "#cbd5e1" }, children: [SP_JSX.jsx(TabDot, { color: ready ? headerDot : DOT_MUTED }), SP_JSX.jsx("span", { children: ready ? headerStatus : "加载中" })] })] }), ready && (SP_JSX.jsxs("div", { style: { display: "flex", flexWrap: "nowrap", alignItems: "center", gap: 5, marginTop: 5, overflow: "hidden" }, children: [SP_JSX.jsx(StatusPill, { text: srPillText, tone: srPillTone }), SP_JSX.jsx(StatusPill, { text: fgPillText, tone: fgPillTone })] }))] })) }) }), renderCnExclude(), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Focusable, { style: { display: "flex", gap: 5, marginBottom: 7 }, "flow-children": "row", children: TABS.map((tb) => {
                                 const act = tab === tb.id;
                                 let dotColor = null;
@@ -1481,7 +1527,7 @@ function Content() {
                                 if (tb.id === "system" && sysBadge)
                                     dotColor = DOT_AMBER;
                                 return (SP_JSX.jsxs(VelaBtn, { variant: "tab", active: act, preferredFocus: act, onClick: () => setTab(tb.id), style: { padding: "6px 6px", gap: 4 }, children: [SP_JSX.jsx("span", { style: ELLIPSIS, children: tb.label }), dotColor && SP_JSX.jsx(TabDot, { color: dotColor })] }, tb.id));
-                            }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: tab === "upscale" ? renderUpscaleTab() : tab === "fg" ? renderFgTab() : renderSystemTab() }), renderCnExtras()] })] }));
+                            }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: tab === "upscale" ? renderUpscaleTab() : tab === "fg" ? renderFgTab() : renderSystemTab() }), renderCnExtras(), renderCnUpdate()] })] }));
 }
 var index = definePlugin(() => {
     const onPrompt = (p) => toaster.toast({ title: `${NAME} · ${appName(p?.appid ?? "")}`, body: t("rp.toast") });
