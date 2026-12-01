@@ -1480,41 +1480,10 @@ function Content() {
         ] })
     }));
     const renderCnUpdate = () => (SP_JSX.jsx(DFL.PanelSectionRow, {
-        children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6, marginTop: 11 }, children: [
-            SP_JSX.jsx("div", { style: { fontSize: 12, fontWeight: 700, color: "#fff" }, children: "更新" }),
-            SP_JSX.jsx(VelaToggleRow, {
-                label: "自动检查更新",
-                description: "每天查一次，只取版本号；经国内镜像，不用梯子",
-                checked: cnUpdAutoOn,
-                busy: cnBusy === "updAuto",
-                onChange: async (v) => {
-                    setCnBusy("updAuto");
-                    try { const r = await cnUpdAuto(!!v); if (r && r.ok) setCnUpdAutoOn(!!r.auto); }
-                    catch (e) { setCnMsg("设置失败：" + String(e)); }
-                    finally { setCnBusy(""); }
-                }
-            }),
-            SP_JSX.jsx(VelaBtn, {
-                variant: "tile", busy: cnBusy === "upd",
-                onClick: async () => {
-                    setCnBusy("upd"); setCnMsg("正在检查更新…");
-                    try {
-                        const r = await cnUpdCheck();
-                        if (!r || !r.ok) { setCnMsg("检查失败：" + (r && r.error || "未知错误")); return; }
-                        if (r.has_update) {
-                            setCnMsg("发现新版本 " + r.latest + "，正在更新…");
-                            const a = await cnUpdApply();
-                            setCnMsg(a && a.ok ? (a.note || "已更新") : ("更新失败：" + (a && a.error || "")));
-                        } else {
-                            setCnMsg("已是最新（" + r.current + (r.via ? " · 经 " + r.via : "") + "）");
-                        }
-                    } catch (e) { setCnMsg("检查失败：" + String(e)); }
-                    finally { setCnBusy(""); }
-                },
-                children: [SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 700 }, children: "检查更新" }),
-                           SP_JSX.jsx("div", { style: { fontSize: 10.5, color: "#94a3b8" }, children: "从 GitHub（wann1216/vela-cn）获取新版" })]
-            }),
-            cnMsg ? SP_JSX.jsx("div", { style: { fontSize: 10.5, color: "#cbd5e1" }, children: cnMsg }) : null
+        children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 3, marginTop: 12, opacity: 0.75 }, children: [
+            SP_JSX.jsx("div", { style: { fontSize: 11, fontWeight: 700, color: "#cbd5e1" }, children: "Vela 中文版 v" + VERSION }),
+            SP_JSX.jsx("div", { style: { fontSize: 10, lineHeight: 1.5, color: "#94a3b8" }, children: "骁龙掌机按游戏超分：用 FSR 4（NPU）/ FSR 3 / SGSR 2 替代游戏自带的 DLSS / FSR，画面与帧数自己选。" }),
+            SP_JSX.jsx("div", { style: { fontSize: 10, lineHeight: 1.5, color: "#64748b" }, children: "汉化与增补：wann1216/vela-cn · 上游：zrprod9-cmyk/vela（GPL-3.0）" })
         ] })
     }));
     return (SP_JSX.jsxs(DFL.Focusable, { onButtonDown: onButtonDown, "flow-children": "column", style: { paddingBottom: 36 }, children: [SP_JSX.jsx("style", { children: VELA_CSS }), SP_JSX.jsxs(DFL.PanelSection, { children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { ...CARD, padding: "7px 9px", marginBottom: 6 }, children: !game ? (SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 600, color: "#fff" }, children: "未打开游戏" })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }, children: [SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 700, color: "#fff", ...ELLIPSIS }, children: game.name }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 4, fontSize: 10.5, flexShrink: 0, color: needRestart ? "#fcd34d" : "#cbd5e1" }, children: [SP_JSX.jsx(TabDot, { color: ready ? headerDot : DOT_MUTED }), SP_JSX.jsx("span", { children: ready ? headerStatus : "加载中" })] })] }), ready && (SP_JSX.jsxs("div", { style: { display: "flex", flexWrap: "nowrap", alignItems: "center", gap: 5, marginTop: 5, overflow: "hidden" }, children: [SP_JSX.jsx(StatusPill, { text: srPillText, tone: srPillTone }), SP_JSX.jsx(StatusPill, { text: fgPillText, tone: fgPillTone })] }))] })) }) }), renderCnExclude(), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Focusable, { style: { display: "flex", gap: 5, marginBottom: 7 }, "flow-children": "row", children: TABS.map((tb) => {
