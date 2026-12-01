@@ -1497,7 +1497,7 @@ function Content() {
             ] }),
             SP_JSX.jsx("div", { style: { fontSize: 10.5, lineHeight: 1.5, color: "#94a3b8" }, children:
                 (cnPkg && cnPkg.npu_alive ? "NPU 运行中 · " : "NPU 未运行 · ") + (cnPkg?.pkg || "") +
-                     (cnPkg && !cnPkg.can_upgrade ? " · 新包本机装不上（缺 dsp 分区）" : "") +
+                     (cnPkg && !cnPkg.can_upgrade ? " · 缺 dsp 分区，无法升级" : "") +
                      (done ? " · 全部已安装" : " · 还差 " + left + " 项") }),
             SP_JSX.jsx(VelaBtn, {
                 variant: "tile", busy: cnBusy === "npu", disabled: done,
