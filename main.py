@@ -72,7 +72,18 @@ CN_EXCLUDE = os.path.join(os.path.expanduser("~"), ".local", "share", "vela", "e
 CN_NPU_URLS = ["https://ghfast.top/https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh",
                "https://gh-proxy.com/https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh",
                "https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh"]
-CN_NPU_CMD = "for u in " + " ".join(CN_NPU_URLS) + "; do curl -fsSL \"$u\" -o /tmp/vela-npu.sh && break; done; sh /tmp/vela-npu.sh"
+CN_NPU_CMD = (
+    'set -e; '
+    'ADSP=/usr/lib/rfsa/adsp; '
+    'if [ ! -e /dev/disk/by-partlabel/dsp_a ] && [ -f "$ADSP/libc++.so.1" ]; then '
+    'dd if=/dev/zero of=/tmp/dsp.img bs=1M count=32 status=none; mkfs.ext4 -F -q /tmp/dsp.img; '
+    'mkdir -p /tmp/dspmnt; mount -o loop /tmp/dsp.img /tmp/dspmnt; mkdir -p /tmp/dspmnt/cdsp; '
+    'cp "$ADSP/fastrpc_shell_unsigned_3" "$ADSP/libc++.so.1" "$ADSP/libc++abi.so.1" /tmp/dspmnt/cdsp/; '
+    'sync; umount /tmp/dspmnt; fi; '
+    'for u in ' + " ".join(CN_NPU_URLS) + '; do curl -fsSL "$u" -o /tmp/vela-npu.sh && break; done; '
+    'if [ -e /dev/disk/by-partlabel/dsp_a ]; then bash /tmp/vela-npu.sh --force; '
+    'else VELA_NPU_PART=/tmp/dsp.img bash /tmp/vela-npu.sh --force; fi'
+)
 
 
 def _cn_read_excluded():
@@ -285,7 +296,9 @@ def cn_pkg_status():
         npu_alive = bool(p.stdout.strip())
     except Exception:
         pass
-    can_upgrade = os.path.exists("/dev/disk/by-partlabel/dsp_a")
+    adsp = "/usr/lib/rfsa/adsp"
+    can_upgrade = os.path.exists("/dev/disk/by-partlabel/dsp_a") or (
+        os.path.exists(os.path.join(adsp, "libc++.so.1")) and os.path.exists(os.path.join(adsp, "fastrpc_shell_unsigned_3")))
     return {"ok": True, "version": ver, "installed": ok_n,
             "total": len(CN_PKG_ITEMS), "items": items,
             "pkg": pkg, "npu_alive": npu_alive, "can_upgrade": can_upgrade,
