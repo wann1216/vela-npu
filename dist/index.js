@@ -1433,7 +1433,7 @@ function Content() {
     }, [game?.appid]);
     const cnIsExcluded = !!(cnEx && game?.appid && cnEx.includes(String(game.appid)));
     const renderCnExclude = () => (SP_JSX.jsx(DFL.PanelSectionRow, {
-        children: SP_JSX.jsx(VelaToggleRow, {
+        children: SP_JSX.jsx("div", { style: { marginTop: 7, marginBottom: 7 }, children: SP_JSX.jsx(VelaToggleRow, {
             label: "从 Vela 排除此游戏",
             description: "不加载超分与帧生成，下次启动生效",
             checked: cnIsExcluded,
@@ -1449,11 +1449,11 @@ function Content() {
                 } catch (e) { setCnMsg("操作失败：" + String(e)); }
                 finally { setCnBusy(""); }
             }
-        })
+        }) })
     }));
     const renderCnExtras = () => (SP_JSX.jsx(DFL.PanelSectionRow, {
-        children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: [
-            SP_JSX.jsx("div", { style: { fontSize: 12, fontWeight: 700, color: "#fff" }, children: "系统文件（NPU 模型）" }),
+        children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6, marginTop: 11 }, children: [
+            SP_JSX.jsx("div", { style: { fontSize: 12, fontWeight: 700, color: "#fff", marginBottom: 1 }, children: "系统文件（NPU 模型）" }),
             SP_JSX.jsx("div", { style: { fontSize: 10.5, lineHeight: 1.5, color: "#94a3b8" }, children: "Vela 的超分和帧生成要靠 NPU 模型跑。缺了就在这里装——从 GitHub 下载系统扩展（约 145MB），装完重启主机生效。" }),
             SP_JSX.jsx(VelaBtn, {
                 variant: "tile", busy: cnBusy === "npu",
