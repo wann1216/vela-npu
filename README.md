@@ -113,6 +113,8 @@ SHA256SUMS.release      Release 资产校验清单
 system/npu-fix/         改版 NPU 守护进程
 system/systemd/         开机补启 unit + 线程数/图清单 drop-in
 patches/bootstrap.py    插件内负责自动安装上述部件
+patches/extras.py       插件内「补齐系统文件」按钮的后端（改过：下载重试 + SHA256 校验）
+patches/README.md       插件改动的说明与重装恢复步骤
 ```
 
 sysfiles 的 5 个 `.bin` **不在仓库里**（8.7 MB 二进制，放 Release 更合适），
