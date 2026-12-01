@@ -112,12 +112,20 @@ def cn_excluded_set(appid, on):
 
 
 def cn_npu_install():
+    """跑上游安装脚本，并按日志判断真实结果（脚本退出码 0 也可能是失败）。"""
     try:
-        p = subprocess.run(["bash", "-lc", CN_NPU_CMD], capture_output=True, text=True, timeout=900)
-        tail = ((p.stdout or "") + (p.stderr or ""))[-600:].strip()
-        if p.returncode == 0:
-            return {"ok": True, "note": "系统文件包安装完成（如仍提示缺少 NPU，请重启主机）"}
-        return {"ok": False, "error": "安装失败（返回码 %d）：%s" % (p.returncode, tail)}
+        p = subprocess.run(["bash", "-lc", CN_NPU_CMD], capture_output=True, text=True, timeout=1800)
+        out = ((p.stdout or "") + (p.stderr or "")).strip()
+        low = out.lower()
+        if "no dsp partition" in low:
+            return {"ok": False, "error": "本机没有 dsp 分区（/dev/disk/by-partlabel/dsp_a），"
+                                          "新版系统文件包装不上。当前 NPU 仍在用旧包工作，不影响使用。"}
+        if "failed" in low or p.returncode != 0:
+            tail = out[-300:].strip()
+            return {"ok": False, "error": "安装失败：%s" % (tail or ("返回码 %d" % p.returncode))}
+        return {"ok": True, "note": "系统文件包安装完成（如仍提示缺 NPU，请重启主机）"}
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "error": "安装超时（30 分钟），可能卡在下载"}
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "error": "%s: %s" % (type(exc).__name__, exc)}
 
