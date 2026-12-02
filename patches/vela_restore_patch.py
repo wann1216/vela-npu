@@ -16,10 +16,11 @@
        r.auto/r.list/r.installed —— 全读在信封层（永远 undefined），表现为
        「自动更新开关存不上/一直显示关」「按钮文字更新剩下的 NaN 项」「排除开关不亮」。
        用 _cnUnwrap 解出 data 再交给界面。
-    7) 处理器预设（收起式区块，点开一排处理器方块）：865=30帧/720p、8 Gen 2=60帧/720p、
-       8 Gen 3=60帧/1080p、Q8=60帧/1080p。点方块套用到当前游戏：帧率=FG Base FPS Cap、
-       分辨率=Steam 每游戏分辨率覆盖；预设分辨率不再被 window_fix 自动重置回全屏；
-       芯片选择记住为本机默认（按 device.py 的 soc 自动预选）。
+    7) 处理器预设（v2）：识别本机处理器（device.py 的 soc）自动套用模板——865=30帧/720p、
+       8 Gen 2=60帧/720p、8 Gen 3=60帧/1080p、Q8=60帧/1080p；只留一个「套用本机预设」按钮。
+       打开新游戏且设置「原封未动」（分辨率 Default/Native 且帧率上限为 0）时自动套用一次，
+       手动调过的不覆盖。帧率=FG Base FPS Cap、分辨率=Steam 每游戏分辨率覆盖；
+       预设分辨率不再被 window_fix 自动重置回全屏；芯片选择记住为本机默认。
 重复执行会跳过已应用的改动；插件每次更新后重跑一遍。
 """
 import os
@@ -352,6 +353,90 @@ CHIP_UI = '''    // ---- 处理器预设（cn2 增补）：收起式，点开一
     };
     const renderCnExclude = () => ('''
 
+# v2（2026-12-02 定稿）：识别本机处理器自动套用模板，只留一个按钮（不再展开四方块）。
+# 打开新游戏且「原封未动」（分辨率仍是 Default/Native 且帧率上限为 0）时自动套用一次；
+# 手动调过的设置不覆盖。按钮可手动再套。
+CHIP_HOOKS_V2 = '''    const [cnPkg, setCnPkg] = SP_REACT.useState(null);
+    const [cnChipSel, setCnChipSel] = SP_REACT.useState("");
+    const [cnChipMsg, setCnChipMsg] = SP_REACT.useState("");
+    const [cnChipAutoDone] = SP_REACT.useState(() => ({}));
+    SP_REACT.useEffect(() => {
+        (async () => {
+            try { const r = await cnUpdState(); if (r && r.ok) setCnUpdAutoOn(!!r.auto); } catch (e) {}
+            try { const c = await cnChipPref(); if (c && c.chip) setCnChipSel(String(c.chip)); } catch (e) {}
+        })();
+    }, []);
+    SP_REACT.useEffect(() => {
+        try {
+            if (!game || !game.appid || !gs || busy) return;
+            const appid = String(game.appid);
+            if (cnChipAutoDone[appid]) return;
+            const nxv = gs.npu_extra || {};
+            const capTouched = Number(nxv.fg_cap || 0) > 0;
+            const rs = String(res || "").toLowerCase();
+            const resTouched = rs !== "" && rs !== "default" && rs !== "native";
+            cnChipAutoDone[appid] = true;
+            if (capTouched || resTouched) return;
+            const sel = cnChipSel || cnChipAuto(gs.device && gs.device.soc);
+            void cnChipApply(CN_CHIPS.find((x) => x.key === sel) || CN_CHIPS[1], true);
+        } catch (e) { /* 忽略 */ }
+    }, [game && game.appid, gs]);'''
+
+CHIP_UI_V2 = '''    // ---- 处理器预设（v2）：识别本机处理器自动套用模板，只留一个按钮 ----
+    const CN_CHIPS = [
+        { key: "865", name: "865", sub: "30 帧 · 720p", res: "1280x720", cap: 30 },
+        { key: "8gen2", name: "8 Gen 2", sub: "60 帧 · 720p", res: "1280x720", cap: 60 },
+        { key: "8gen3", name: "8 Gen 3", sub: "60 帧 · 1080p", res: "Default", cap: 60 },
+        { key: "q8", name: "Q8", sub: "60 帧 · 1080p", res: "Default", cap: 60 }
+    ];
+    const cnChipAuto = (soc) => {
+        const s = String(soc || "").toUpperCase();
+        if (s.indexOf("SM8550") >= 0 || s.indexOf("QCS8550") >= 0) return "8gen2";
+        if (s.indexOf("SM8650") >= 0) return "8gen3";
+        if (s.indexOf("SM8750") >= 0 || s.indexOf("SM8850") >= 0) return "q8";
+        return "865";
+    };
+    const cnChipApply = async (c, auto) => {
+        setCnChipSel(c.key);
+        setCnBusy("chip");
+        setCnChipMsg("");
+        try {
+            await cnChipPref(c.key, game && game.appid ? String(game.appid) : null,
+                             game && game.appid ? c.res : null);
+            if (!game || !game.appid) {
+                setCnChipMsg("已记住 " + c.name + "（" + c.sub + "）；打开游戏页面会自动套用");
+                return;
+            }
+            await setOverride(c.res);
+            const nxv = (gs && gs.npu_extra) || {};
+            await toggleNpuFg(!!nxv.fg, nxv.fg_mult ?? 2, c.cap);
+            setCnChipMsg((auto ? "已自动套用 " : "已套用 ") + c.name + "：" + c.sub + "（输出分辨率下次启动生效）");
+        } catch (e) {
+            setCnChipMsg(String(e));
+        } finally {
+            setCnBusy("");
+        }
+    };
+    const renderCnChip = () => {
+        const sel = cnChipSel || cnChipAuto(gs && gs.device && gs.device.soc);
+        const tpl = CN_CHIPS.find((x) => x.key === sel) || CN_CHIPS[1];
+        return (SP_JSX.jsx(DFL.PanelSectionRow, {
+            children: SP_JSX.jsxs("div", { style: { ...CARD, padding: "7px 9px", marginBottom: 6 }, children: [
+                SP_JSX.jsx(VelaBtn, {
+                    variant: "action", busy: cnBusy === "chip",
+                    onClick: () => void cnChipApply(tpl, false),
+                    children: SP_JSX.jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }, children: [
+                        SP_JSX.jsx("span", { style: { fontSize: 12, fontWeight: 700, color: "#fff" }, children: "套用本机预设" }),
+                        SP_JSX.jsx("span", { style: { fontSize: 10, color: "#94a3b8" }, children: tpl.name + " · " + tpl.sub })
+                    ] })
+                }),
+                SP_JSX.jsx("div", { style: { fontSize: 9.5, color: "#64748b", marginTop: 5, lineHeight: 1.5 }, children: "已识别本机处理器（" + tpl.name + "）：打开新游戏自动套用该模板（只动没调过的设置）；点按钮可手动再套一次。" }),
+                cnChipMsg ? (SP_JSX.jsx("div", { style: { fontSize: 10, color: "#7dd3fc", marginTop: 5 }, children: cnChipMsg })) : null
+            ] })
+        }));
+    };
+    const renderCnExclude = () => ('''
+
 patch_cnupdate(JS)
 
 patch(JS, [("返回值解包（修 NaN/开关不保存）", OLD_CALLS, NEW_CALLS),
@@ -369,7 +454,7 @@ OLD_MOUNT_EXCL = 'SP_JSX.jsxs(DFL.PanelSection, { children: [renderCnExclude(), 
 OLD_MOUNT_PRISTINE = 'SP_JSX.jsxs(DFL.PanelSection, { children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { ...CARD,'
 NEW_MOUNT_FULL = 'SP_JSX.jsxs(DFL.PanelSection, { children: [renderCnExclude(), renderCnChip(), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { ...CARD,'
 patch(JS, [("处理器预设 callable", "const cnUpdApply = _cnUnwrap(\"cn_update_apply\");", CHIP_CALLABLE),
-           ("处理器预设状态+加载", CHIP_HOOKS_OLD, CHIP_HOOKS_NEW),
-           ("处理器预设区块", "    const renderCnExclude = () => (", CHIP_UI),
+           ("处理器预设状态+加载", [CHIP_HOOKS_NEW, CHIP_HOOKS_OLD], CHIP_HOOKS_V2),
+           ("处理器预设区块", [CHIP_UI, "    const renderCnExclude = () => ("], CHIP_UI_V2),
            ("排除开关置顶+预设挂载", [OLD_MOUNT_EXCL, OLD_MOUNT_PRISTINE], NEW_MOUNT_FULL)])
 print("完成")
