@@ -1,5 +1,16 @@
 # Vela 中文版（Steam 掌机 / 骁龙）
 
+> **分支说明**：本目录是 [`wann1216/vela-npu`](https://github.com/wann1216/vela-npu) 的 **`vela-cn` 分支**，
+> 与那里的 `main` 分支同仓库不同分支：
+>
+> | 分支 | 内容 |
+> |---|---|
+> | `main` | NPU 补丁包：改版 `fsr4npud`、开机补启 unit、37 张图清单、`patches/` 恢复补丁、`workpack/` 任务包 |
+> | **`vela-cn`（本分支）** | Vela 插件源码本体：汉化、排除游戏、系统文件包按钮、中文更新通道 |
+>
+> 两个分支历史独立（本分支带着原 `vela-cn` 仓库的完整提交历史）。日常改插件走本分支，
+> 只在发新版时把 zip 发到 Release。原 `wann1216/vela-cn` 仓库暂时保留，见文末「关于旧仓库」。
+
 **上游项目**：[zrprod9-cmyk/vela](https://github.com/zrprod9-cmyk/vela) · **GPL-3.0**
 本仓库是 **v0.15.7** 的**中文化与功能增补**，不含原始二进制资源（`assets/` 体积过大，请从上游 release 获取）。
 
@@ -75,3 +86,13 @@ VELA_NPU_PART=/tmp/dsp.img bash install-vela-npu.sh --force
 
 实测（2026-12-02）：**包 26 装成功，全部 NPU 图集校验通过**，
 面板显示 `on the NPU`。安装器自带哈希校验，文件不符只会警告不影响使用。
+
+## 关于旧仓库
+
+原独立仓库 `wann1216/vela-cn` 的 `main` 已全部搬进本分支（历史逐条保留）。旧仓库**暂时不删**，
+原因只有一个：插件面板的「自动更新」按 `api.github.com/repos/wann1216/vela-cn/releases/latest`
+取包（`main.py` 里 `CN_REPO`），删掉会让掌机上那一版失去更新通道。
+
+后续想彻底并到 `vela-npu` 的话，顺序是：① 在 `vela-npu` 发同等 tag 的 Release（zip 资产）
+② 把 `CN_REPO` 改成 `wann1216/vela-npu` ③ 重打恢复补丁并同步 `workpack/baseline/`
+④ 确认掌机更新检查正常后再归档旧仓库。
