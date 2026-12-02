@@ -74,7 +74,8 @@ fi
 
 echo "-- 后端 5 项（main.py）"
 expect main.py 'CN_NPU_URLS'                      ge 1 "镜像列表存在"
-expect main.py 'ghproxy.net'                      ge 1 "镜像已换 ghproxy.net（不是 gh-proxy.com）"
+expect main.py 'ghfast.top' ge 1 "镜像用最快 ghfast.top"
+expect main.py 'gh-proxy.com/' eq 0 "死链 gh-proxy.com 已移除"
 expect main.py 'getraw()'                         eq 1 "断点续传函数 getraw()"
 expect main.py 'def cn_chip_pref('                ge 2 "cn_chip_pref 同步函数（+async 包装共 2）"
 expect main.py 'async def cn_chip_pref('          eq 1 "cn_chip_pref callable"
