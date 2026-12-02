@@ -1489,7 +1489,7 @@ function Content() {
                 if (r.has_update) {
                     toaster.toast({
                         title: "Vela 中文版有新版本",
-                        body: "v" + r.latest + " 可用（wann1216/vela-cn）",
+                        body: "v" + r.latest + " 可用（wann1216/vela-npu）",
                         duration: 8000
                     });
                 }
@@ -1638,7 +1638,7 @@ function Content() {
         children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6, marginTop: 12 }, children: [
             SP_JSX.jsx(VelaToggleRow, {
                 label: "自动检查更新",
-                description: "每天最多查一次 · 指向 wann1216/vela-cn（你的 GitHub）",
+                description: "每天最多查一次 · 指向 wann1216/vela-npu 的 Release",
                 checked: cnUpdAutoOn,
                 onChange: async (v) => {
                     setCnUpdAutoOn(!!v);
@@ -1648,7 +1648,7 @@ function Content() {
             SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 3, opacity: 0.75 }, children: [
                 SP_JSX.jsx("div", { style: { fontSize: 11, fontWeight: 700, color: "#cbd5e1" }, children: "Vela 中文版 v" + VERSION }),
                 SP_JSX.jsx("div", { style: { fontSize: 10, lineHeight: 1.5, color: "#94a3b8" }, children: "骁龙掌机按游戏超分：用 FSR 4（NPU）/ FSR 3 / SGSR 2 替代游戏自带的 DLSS / FSR，画面与帧数自己选。" }),
-                SP_JSX.jsx("div", { style: { fontSize: 10, lineHeight: 1.5, color: "#64748b" }, children: "汉化与增补：wann1216/vela-cn · 上游：zrprod9-cmyk/vela（GPL-3.0）" })
+                SP_JSX.jsx("div", { style: { fontSize: 10, lineHeight: 1.5, color: "#64748b" }, children: "汉化与增补：wann1216/vela-npu · 上游：zrprod9-cmyk/vela（GPL-3.0）" })
             ] })
         ] })
     }));

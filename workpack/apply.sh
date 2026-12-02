@@ -11,7 +11,7 @@ set -eu
 
 PACK=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(CDPATH= cd -- "$PACK/.." && pwd)
-L2="$ROOT/patches/upstream-0.15.7-to-cn2"
+L2="$ROOT/patches/upstream-0.15.7-to-cn3"
 L3="$ROOT/patches/vela_restore_patch.py"
 
 die() { echo "错误：$*" >&2; exit 1; }

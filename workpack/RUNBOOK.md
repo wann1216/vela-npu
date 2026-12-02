@@ -38,7 +38,7 @@ OUT=/var/tmp/vela-work/out
 rm -rf "$OUT" && cp -r "$SRC" "$OUT"
 cd "$OUT"
 
-for p in "$PACK"/../patches/upstream-0.15.7-to-cn2/*.patch; do
+for p in "$PACK"/../patches/upstream-0.15.7-to-cn3/*.patch; do
   printf '%-22s ' "$(basename "$p")"
   if patch -p1 --dry-run -s < "$p" >/dev/null 2>&1; then
     patch -p1 -s < "$p" && echo OK
@@ -204,4 +204,4 @@ sh pad.sh 'echo armada | sudo -S -p "" systemctl restart plugin_loader; sleep 6;
 sh pad.sh 'cd ~/homebrew/plugins && tar xzf /var/tmp/vela-backup-<时间>.tgz && echo armada | sudo -S -p "" chown -R root:root Vela && echo armada | sudo -S -p "" systemctl restart plugin_loader'
 ```
 
-或直接重装 `wann1216/vela-cn` 的 release 包（最稳）。
+或直接重装本仓库 Release 的 `vela-cn-0.15.7-cn3.zip`（最稳）。

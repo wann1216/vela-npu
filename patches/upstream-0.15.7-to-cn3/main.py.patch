@@ -8,7 +8,7 @@
  import os
  import sys
  import time
-@@ -65,6 +67,251 @@
+@@ -65,6 +67,255 @@
  IDLE_FULL_EVERY = 30   # V14: passes of the 10 s loop between two full checks of a closed, untouched set-up game (5 min)
  
  
@@ -86,7 +86,7 @@
 +        return {"ok": False, "error": "%s: %s" % (type(exc).__name__, exc)}
 +
 +# ===== 中文版追加：更新检查（走国内镜像）=====
-+CN_REPO = "wann1216/vela-cn"
++CN_REPO = "wann1216/vela-npu"   # 插件包发在本仓库的 Release（源码在 vela-cn 分支）
 +CN_MIRRORS = ["https://ghfast.top/", "https://gh-proxy.com/", "https://ghproxy.net/", ""]
 +CN_UA = {"User-Agent": "vela-cn-updater"}
 +CN_PREF = os.path.join(os.path.expanduser("~"), ".local", "share", "vela", "cn-update.json")
@@ -122,10 +122,14 @@
 +
 +
 +def _cn_ver(v):
++    """版本比较用：0.15.7-cn2 → [0, 15, 7, 2]。
++    末尾的 cnN 后缀必须解析成数字，否则 0.15.7-cn2 与 0.15.7-cn3 会被判成同一版、永远提示无更新。"""
 +    out = []
-+    for part in str(v).replace("-", ".").split("."):
++    for part in str(v).replace("-", ".").replace("_", ".").split("."):
 +        if part.isdigit():
 +            out.append(int(part))
++        elif part.startswith("cn") and part[2:].isdigit():
++            out.append(int(part[2:]))
 +    return out
 +
 +
@@ -260,7 +264,7 @@
  class Plugin:
      async def _main(self):
          home, settings = decky.DECKY_USER_HOME, decky.DECKY_PLUGIN_SETTINGS_DIR
-@@ -505,6 +752,33 @@
+@@ -505,6 +756,33 @@
  
      # ---- updates (py_modules/updater.py) ----
  
@@ -294,7 +298,7 @@
      async def update_state(self, auto=True):
          """The panel opens: the cached answer, after the automatic check when it is due (auto)."""
          return await self._run(self.upd.check if auto else self.upd.state, lock=False)
-@@ -980,6 +1254,8 @@
+@@ -980,6 +1258,8 @@
          return {"launch_options": launch, "resolution": override, "model": model}
  
      async def apply_model(self, appid, model, launch_options, resolution):

@@ -162,7 +162,7 @@ def cn_npu_install():
         return {"ok": False, "error": "%s: %s" % (type(exc).__name__, exc)}
 
 # ===== 中文版追加：更新检查（走国内镜像）=====
-CN_REPO = "wann1216/vela-cn"
+CN_REPO = "wann1216/vela-npu"   # 插件包发在本仓库的 Release（源码在 vela-cn 分支）
 CN_MIRRORS = ["https://ghfast.top/", "https://gh-proxy.com/", "https://ghproxy.net/", ""]
 CN_UA = {"User-Agent": "vela-cn-updater"}
 CN_PREF = os.path.join(os.path.expanduser("~"), ".local", "share", "vela", "cn-update.json")
@@ -198,10 +198,14 @@ def _cn_pref(read=True, **kw):
 
 
 def _cn_ver(v):
+    """版本比较用：0.15.7-cn2 → [0, 15, 7, 2]。
+    末尾的 cnN 后缀必须解析成数字，否则 0.15.7-cn2 与 0.15.7-cn3 会被判成同一版、永远提示无更新。"""
     out = []
-    for part in str(v).replace("-", ".").split("."):
+    for part in str(v).replace("-", ".").replace("_", ".").split("."):
         if part.isdigit():
             out.append(int(part))
+        elif part.startswith("cn") and part[2:].isdigit():
+            out.append(int(part[2:]))
     return out
 
 

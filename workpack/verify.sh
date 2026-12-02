@@ -79,7 +79,7 @@ expect main.py 'getraw()'                         eq 1 "断点续传函数 getra
 expect main.py 'def cn_chip_pref('                ge 2 "cn_chip_pref 同步函数（+async 包装共 2）"
 expect main.py 'async def cn_chip_pref('          eq 1 "cn_chip_pref callable"
 expect main.py '_cn_preset_win'                   ge 2 "预设分辨率豁免 window_fix（定义+调用）"
-expect main.py 'CN_REPO = "wann1216/vela-cn"'     eq 1 "更新通道指 vela-cn"
+expect main.py 'CN_REPO = "wann1216/vela-npu"'    eq 1 "更新通道指 vela-npu"
 
 echo "-- 前端 11 项（dist/index.js）"
 expect dist/index.js '_cnUnwrap'                  ge 8 "返回值解包 _cnUnwrap"
@@ -96,7 +96,9 @@ expect dist/index.js '套用模板'                   ge 3 "「套用模板」�
 
 echo "-- 幂等（在副本上重跑 L3，应 16 个 skip、0 个 ok）"
 TMP=$(mktemp -d)
-cp -r "$PLUG/." "$TMP/"
+# 只拷 L3 会改的 4 个文件：整目录含 assets/（几百 MB），拷到 /tmp 会写满
+mkdir -p "$TMP/dist"
+for f in main.py dist/index.js plugin.json package.json; do cp "$PLUG/$f" "$TMP/$f"; done
 RUN=$(python3 "$L3" "$TMP" 2>&1 || true)
 SKIP=$(printf '%s\n' "$RUN" | grep -c '\[skip\]' || true)
 OKED=$(printf '%s\n' "$RUN" | grep -c '\[ok\]' || true)

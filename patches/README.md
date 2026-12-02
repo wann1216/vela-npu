@@ -25,7 +25,7 @@ echo armada | sudo -S -p '' systemctl restart plugin_loader
 一条 curl 干等，实测 ghfast 58 秒 / 2.5MB/s，断点续传中途失败不丢已下部分）；给禁用按钮加 `.vela-disabled` 类与同优先级 `!important` 灰态；
 齐全时文案补「按钮变灰属正常」；**删掉指向上游的 UpdateSection**（防自动更新覆盖中文版）；
 底部更新区 = 「自动检查更新」开关 + 简介（2026-12-02 定稿：不要手动更新按钮，开关走
-`cn_update_*`、指向 `wann1216/vela-cn`）；**「从 Vela 排除此游戏」开关移到面板最上面**；**「处理器预设」**（v3 定稿：识别本机
+`cn_update_*`、指向 `wann1216/vela-npu` 的 Release）；**「从 Vela 排除此游戏」开关移到面板最上面**；**「处理器预设」**（v3 定稿：识别本机
 处理器自动预选模板，四方块保留用于选模板（865=30帧/720p、8 Gen 2=60帧/720p、
 8 Gen 3=60帧/1080p、Q8=60帧/1080p），「套用模板」收成一个按钮；打开新游戏且设置原封未动
 时自动套用一次，手动调过的不覆盖；帧率=FG Base FPS Cap、分辨率=Steam 每游戏分辨率覆盖；
@@ -97,5 +97,5 @@ sudo systemctl restart plugin_loader
 掌机更新 → 回写仓库）见仓库根 **`UPGRADE-TEMPLATE.md`**。本目录两个资产在流程里的角色：
 
 - `vela_restore_patch.py` —— 流程第 ④ 步，在中文层之上打本机定制（16 处，幂等）。
-- `upstream-0.15.7-to-cn2/*.patch` —— 中文层对上游原版的 diff 快照，流程第 ③ 步的
+- `upstream-0.15.7-to-cn3/*.patch` —— 中文层（vela-cn 分支 0.15.7-cn3）对上游原版的 diff 快照，流程第 ③ 步的
   「A 路直接套用」；上游改动大时改走「B 路三方合并」（模版 ③B）。

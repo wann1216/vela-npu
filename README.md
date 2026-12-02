@@ -130,7 +130,7 @@ system/systemd/         开机补启 unit + 线程数/图清单 drop-in
 patches/bootstrap.py    插件内负责自动安装上述部件
 patches/extras.py       插件内「补齐系统文件」按钮的后端（改过：下载重试 + SHA256 校验）
 patches/vela_restore_patch.py   中文版恢复补丁（0.15.7-cn2 起插件更新会覆盖篡改，每次更新后重跑，幂等）
-patches/upstream-0.15.7-to-cn2/ 中文版相对上游 0.15.7 的差异（main.py / index.js / plugin.json / package.json 四个 unified diff）
+patches/upstream-0.15.7-to-cn3/ 中文版相对上游 0.15.7 的差异（main.py / index.js / plugin.json / package.json 四个 unified diff）
 patches/README.md       插件改动的说明与重装恢复步骤
 workpack/               ★ 工作任务包：让 AI 把原版 Vela 改成「现在这一版」
   README.md               入口：情况判断（同版本/新版/只要能用）+ 最短路径
@@ -153,7 +153,7 @@ docs/vela-update-fix-report.html 0.9→0.13 更新失败排查与修复记录
 2. 禁用态按钮加 `.vela-disabled { … !important }`，防 `.gpfocus` 把灰底刷成白底看起来可点
 3. 「补齐系统文件」的文案齐全性修正
 4. 删掉「系统」页上游 `UpdateSection`（点了会装回上游版、覆盖中文版）
-5. 面板底部改为「自动检查更新」开关 + 简介（指向 `wann1216/vela-cn`），「从 Vela 排除此游戏」置顶
+5. 面板底部改为「自动检查更新」开关 + 简介（指向 `wann1216/vela-npu` 的 Release），「从 Vela 排除此游戏」置顶
 6. `_cnUnwrap` 解包后端 `{ok, data}` 信封（不解包会出现开关存不上、按钮出现 `NaN` 项）
 7. **处理器预设**：按本机 SOC 自动预选模板，四方块只用来选模板、「套用模板」一个按钮套到当前游戏
    （865 = 30 帧 720p、8 Gen 2 = 60 帧 720p、8 Gen 3 / Q8 = 60 帧 1080p；新游戏「原封未动」时自动套一次）

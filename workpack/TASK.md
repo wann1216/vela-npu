@@ -26,6 +26,7 @@
 |---|---|
 | `main.py` 含 `ghproxy.net` | ≥ 1（镜像列表已换，不是 gh-proxy.com） |
 | `main.py` 含 `getraw()` | = 1（断点续传函数） |
+| `main.py` 含 `CN_REPO = "wann1216/vela-npu"` | = 1（更新通道在本仓库） |
 | `main.py` 含 `def cn_chip_pref(` 与 `async def cn_chip_pref(` | 各 = 1 |
 | `main.py` 含 `_cn_preset_win` | ≥ 2（定义 + 调用） |
 | `dist/index.js` 含 `_cnUnwrap` | ≥ 8 |
@@ -51,7 +52,7 @@
 | 改 `plugin.json` 的 `flags`（原值 `[]`） | 加 `root` 会换跑进程用户，本插件的路径/属主假设会变 |
 | 动 `py_modules/`、`assets/`、`system/` | L2/L3 不碰；改了等于分叉上游 |
 | 改 NPU 包的下载地址里的 `zrprod9-cmyk/vela` | 包是上游发的，中文版只做「怎么下得更快」，不换包源 |
-| 改更新通道 `CN_REPO` | 已定 `wann1216/vela-cn`；镜像方案（api.github.com 走镜像）实测全灭，**暂不做** |
+| 改更新通道 `CN_REPO` | 已定 `wann1216/vela-npu`（读该仓库 `releases/latest` 第一个 zip）；镜像方案（api.github.com 走镜像）实测全灭，**暂不做** |
 | 在 L3 里做「删除再插入」式改动 | 破坏幂等，第二次跑会重复插入 |
 
 ## 4. 决策点（AI 需要自己判断，默认值已给）

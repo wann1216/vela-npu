@@ -10,7 +10,7 @@
     1) 禁用按钮灰态（.vela-disabled !important，防手柄聚焦被 gpfocus 刷白）
     2) 系统文件卡片齐全文案补「按钮变灰属正常」
     3) 删掉指向上游 zrprod9-cmyk/vela 的 UpdateSection（点更新会覆盖中文版）
-    4) 底部更新区 = 「自动检查更新」开关 + 简介（不放手动更新按钮；指向 wann1216/vela-cn）
+    4) 底部更新区 = 「自动检查更新」开关 + 简介（不放手动更新按钮；指向 wann1216/vela-npu 的 Release）
     5) 「从 Vela 排除此游戏」开关移到面板最上面
     6) 返回值解包：后端 _run 统一包 {ok,data}，而中文版的 cn* 调用用裸 callable 直读
        r.auto/r.list/r.installed —— 全读在信封层（永远 undefined），表现为
@@ -134,12 +134,12 @@ NEW_UPSTREAM = ""
 INTRO = '''            SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 3, opacity: 0.75 }, children: [
                 SP_JSX.jsx("div", { style: { fontSize: 11, fontWeight: 700, color: "#cbd5e1" }, children: "Vela 中文版 v" + VERSION }),
                 SP_JSX.jsx("div", { style: { fontSize: 10, lineHeight: 1.5, color: "#94a3b8" }, children: "骁龙掌机按游戏超分：用 FSR 4（NPU）/ FSR 3 / SGSR 2 替代游戏自带的 DLSS / FSR，画面与帧数自己选。" }),
-                SP_JSX.jsx("div", { style: { fontSize: 10, lineHeight: 1.5, color: "#64748b" }, children: "汉化与增补：wann1216/vela-cn · 上游：zrprod9-cmyk/vela（GPL-3.0）" })
+                SP_JSX.jsx("div", { style: { fontSize: 10, lineHeight: 1.5, color: "#64748b" }, children: "汉化与增补：wann1216/vela-npu · 上游：zrprod9-cmyk/vela（GPL-3.0）" })
             ] })'''
 
 TOGGLE = '''            SP_JSX.jsx(VelaToggleRow, {
                 label: "自动检查更新",
-                description: "每天最多查一次 · 指向 wann1216/vela-cn（你的 GitHub）",
+                description: "每天最多查一次 · 指向 wann1216/vela-npu 的 Release",
                 checked: cnUpdAutoOn,
                 onChange: async (v) => {
                     setCnUpdAutoOn(!!v);
@@ -160,9 +160,12 @@ CNUP_PRISTINE = '''    const renderCnUpdate = () => (SP_JSX.jsx(DFL.PanelSection
         children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 3, marginTop: 12, opacity: 0.75 }, children: [
             SP_JSX.jsx("div", { style: { fontSize: 11, fontWeight: 700, color: "#cbd5e1" }, children: "Vela 中文版 v" + VERSION }),
             SP_JSX.jsx("div", { style: { fontSize: 10, lineHeight: 1.5, color: "#94a3b8" }, children: "骁龙掌机按游戏超分：用 FSR 4（NPU）/ FSR 3 / SGSR 2 替代游戏自带的 DLSS / FSR，画面与帧数自己选。" }),
-            SP_JSX.jsx("div", { style: { fontSize: 10, lineHeight: 1.5, color: "#64748b" }, children: "汉化与增补：wann1216/vela-cn · 上游：zrprod9-cmyk/vela（GPL-3.0）" })
+            SP_JSX.jsx("div", { style: { fontSize: 10, lineHeight: 1.5, color: "#64748b" }, children: "汉化与增补：wann1216/vela-npu · 上游：zrprod9-cmyk/vela（GPL-3.0）" })
         ] })
     }));'''
+# 兼容：cn2 时代页脚写的是 vela-cn（旧包安装的状态），锚点按旧文案再备一份
+CNUP_PRISTINE_CN2 = CNUP_PRISTINE.replace(
+    "汉化与增补：wann1216/vela-npu", "汉化与增补：wann1216/vela-cn")
 
 # 状态二：本补丁上一版（开关 + 手动更新按钮）
 CNUP_BUTTON = HEAD + TOGGLE + '''
@@ -199,7 +202,7 @@ def patch_cnupdate(path):
     if CNUP_NEW in s:
         print("  [skip] 底部更新区（开关+简介）: 已应用")
         return
-    for name, old in (("按钮版", CNUP_BUTTON), ("原版", CNUP_PRISTINE)):
+    for name, old in (("按钮版", CNUP_BUTTON), ("原版", CNUP_PRISTINE), ("原版-cn2页脚", CNUP_PRISTINE_CN2)):
         if old in s:
             _write(path, s.replace(old, CNUP_NEW, 1))
             print(f"  [ok]   底部更新区（开关+简介，自{name}）")

@@ -15,11 +15,11 @@
 | 完整汉化（202 词条） | `dist/index.js` | 面板文案全中文，无 `Upscaling`/`Frame Generation` 等英文残留 |
 | 游戏排除列表 | `main.py` + `dist/index.js` | `CN_EXCLUDE`、`excluded_list`、`excluded_set` |
 | 系统文件包按钮（装 NPU 包） | `main.py` + `dist/index.js` | `npu_install`、`cn_pkg_status`、`npu_state` |
-| 中文更新通道 | `main.py` | `CN_REPO = "wann1216/vela-cn"`、`cn_update_check`、`cn_update_apply` |
+| 中文更新通道 | `main.py` | `CN_REPO = "wann1216/vela-npu"`、`cn_update_check`、`cn_update_apply`、`_cn_ver`（解析 cnN 后缀） |
 | 底部更新区（开关 + 简介） | `dist/index.js` | `cn_update_state`、`cn_update_auto` |
-| 版本号 | `package.json` / `plugin.json` | `0.15.7-cn2`（`plugin.json` 的 `name` 仍是 `Vela`） |
+| 版本号 | `package.json` | `0.15.7-cn3`（`plugin.json` 的 `name` 仍是 `Vela`） |
 
-L2 的载体：`../patches/upstream-0.15.7-to-cn2/` 四个 unified diff（`-p1`，路径前缀 `a/upscale/`）。
+L2 的载体：`../patches/upstream-0.15.7-to-cn3/` 四个 unified diff（`-p1`，路径前缀 `a/upscale/`）。
 对 **0.15.7 原版** 干净应用，无一 reject。上游换版后这 4 个 diff 会漂移，需按 `../UPGRADE-TEMPLATE.md` 重做。
 
 ---
@@ -164,4 +164,4 @@ L2 的载体：`../patches/upstream-0.15.7-to-cn2/` 四个 unified diff（`-p1`�
 3. 处理器预设：**四方块保留**（用来选模板），**套用只留一个按钮**。
 4. 本机芯片**自动识别并预选**；新游戏未手动调过时**自动套一次**。
 5. 帧率 = `fg_cap`；分辨率 = Steam 每游戏 `ResolutionOverride`（1080p 写 `"Default"`）。
-6. 更新通道指 `wann1216/vela-cn`；国内镜像方案**暂停**（api.github.com 走镜像实测全灭，别浪费时间）。
+6. 更新通道指 `wann1216/vela-npu` 的 Release（读 `releases/latest` 第一个 `.zip`）；国内镜像方案**暂停**（api.github.com 走镜像实测全灭，别浪费时间）。
