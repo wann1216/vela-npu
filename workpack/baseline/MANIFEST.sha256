@@ -1,8 +1,8 @@
 # 目标状态快照：上游 0.15.7 → L2 中文层（vela-cn 分支 0.15.7-cn3）→ L3 定制层 的结果
 # 这四个文件是 L2/L3 唯一会改的文件；py_modules/ assets/ 等一律来自上游原版，未改动。
 # 校验： sha256sum -c MANIFEST.sha256   （在插件根目录执行）
-# 生成： 2026-12-02 20:0x 自 workpack/apply.sh 产物（与掌机现网一致）
-38c10bb902e9d38cf5f98cfe00d5551e00725c0213ae73b25f617e93511fdbc1  main.py
-dd8c7f1bbaa27131ea54cc65515a81b3e9f9d6e2d2aa14d7ecf345eda3aa30f3  plugin.json
+# 生成： 2026-12-02 自 workpack/apply.sh 产物（与掌机现网一致；更新连接已改 ghfast.top）
+e7f5b45677d840b98d5f2a3d4fc9a53578d566c39790b6314d3b15aae4f33385  main.py
+3c2dc4705007c31253d877e1f85ec80e79b778fe8583b2341baf4b0180a24379  plugin.json
 ca9f90a589dcf20cd16ca72b17bbe80274335d3b51b0ad5dc52362da26b33d4c  package.json
 fb98c7399d835ad1004e8afd5d1f7dbf5f3f9d5f3c5a84f5800f763f72448885  dist/index.js
