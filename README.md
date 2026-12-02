@@ -87,12 +87,14 @@ VELA_NPU_PART=/tmp/dsp.img bash install-vela-npu.sh --force
 实测（2026-12-02）：**包 26 装成功，全部 NPU 图集校验通过**，
 面板显示 `on the NPU`。安装器自带哈希校验，文件不符只会警告不影响使用。
 
-## 关于旧仓库
+## 更新通道（重要）
 
-原独立仓库 `wann1216/vela-cn` 的 `main` 已全部搬进本分支（历史逐条保留）。旧仓库**暂时不删**，
-原因只有一个：插件面板的「自动更新」按 `api.github.com/repos/wann1216/vela-cn/releases/latest`
-取包（`main.py` 里 `CN_REPO`），删掉会让掌机上那一版失去更新通道。
+插件的「自动检查更新」读 `api.github.com/repos/wann1216/vela-npu/releases/latest`（`main.py` 的 `CN_REPO`），
+取该 release 里**第一个 `.zip` 资产**。
 
-后续想彻底并到 `vela-npu` 的话，顺序是：① 在 `vela-npu` 发同等 tag 的 Release（zip 资产）
-② 把 `CN_REPO` 改成 `wann1216/vela-npu` ③ 重打恢复补丁并同步 `workpack/baseline/`
-④ 确认掌机更新检查正常后再归档旧仓库。
+因此发新版时必须：**在本仓库发 Release（带 zip 资产）**，而不是只推分支。
+本仓库 `main` 分支下另有 NPU 包的发布（`sysfiles-1` 等，没有 zip 资产），
+所以发插件版时必须保证插件版是**最新创建的那个 release**，否则更新检查会取到空资产。
+
+版本号规则：`0.15.7-cn3` 这类带 `cnN` 后缀的版本，`_cn_ver()` 会把 `cnN` 解析成数字参与比较
+（否则 `cn2` 与 `cn3` 会被当成同一版、永远提示「已是最新」）。
