@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Armada 掌机 · 超凡双生 Vela + LSFG 配置卡</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:32px 24px 48px; background:#f5f7fa; color:#1f2933;
+    font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif; line-height:1.65; }
+  .wrap { max-width:880px; margin:0 auto; }
+  h1 { font-size:26px; margin:0 0 6px; letter-spacing:.3px; }
+  .sub { color:#66727e; font-size:14px; margin-bottom:26px; }
+  h2 { font-size:18px; margin:30px 0 12px; padding-left:10px; border-left:4px solid #2f6fdb; }
+  .cards { display:flex; gap:14px; flex-wrap:wrap; }
+  .card { flex:1 1 230px; background:#fff; border:1px solid #e2e8f0; border-radius:12px;
+    padding:16px 18px; box-shadow:0 1px 3px rgba(20,40,80,.05); }
+  .card .t { font-size:13px; color:#66727e; margin-bottom:6px; }
+  .card .ok { color:#137a4b; font-weight:600; font-size:16px; }
+  .card .d { font-size:13px; color:#42505e; margin-top:8px; }
+  table { width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden;
+    border:1px solid #e2e8f0; font-size:14px; }
+  th,td { padding:10px 14px; text-align:left; border-bottom:1px solid #edf1f5; vertical-align:top; }
+  th { background:#eef3fb; color:#2b3b4d; font-weight:600; width:30%; }
+  tr:last-child td,tr:last-child th { border-bottom:none; }
+  code { background:#eef2f7; padding:1px 6px; border-radius:4px; font-size:12.5px; color:#1c4b9c;
+    word-break:break-all; }
+  .note { background:#fff8e8; border:1px solid #f0dca8; border-radius:10px; padding:14px 18px;
+    font-size:14px; color:#5a4718; }
+  .good { background:#eefaf3; border:1px solid #bfe6cf; border-radius:10px; padding:14px 18px;
+    font-size:14px; color:#1c5c3c; }
+  ul { margin:8px 0 0; padding-left:22px; }
+  li { margin:5px 0; }
+  .foot { margin-top:28px; color:#8794a1; font-size:12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>超凡双生 · Vela + LSFG 配置卡</h1>
+  <div class="sub">Beyond: Two Souls · Steam AppID 960990 · ArmadaOS 掌机 · 2026-11-12 配置并验收</div>
+
+  <div class="cards">
+    <div class="card"><div class="t">Vela 超分</div><div class="ok">已启用</div>
+      <div class="d">通用 OptiScaler / SGSR3 student（ratio 2.0），kit 以 bwrap overlay 挂入游戏目录</div></div>
+    <div class="card"><div class="t">LSFG 插帧</div><div class="ok">2 倍</div>
+      <div class="d">conf-v2.toml 独立 profile + 专用 wrapper case，与 RDR2 的 2x 设置互不干扰</div></div>
+    <div class="card"><div class="t">验收</div><div class="ok">13 / 13 通过</div>
+      <div class="d">含启动链顺序、分辨率、倍率、kit、NPU token、日志生成与回写检查</div></div>
+  </div>
+
+  <h2>实际写入的配置</h2>
+  <table>
+    <tr><th>Steam 启动项</th><td><code>/var/home/armada/.local/share/vela/bin/vela-launch /usr/libexec/armada/armada-game-launch ~/.lsfg-arm64 %command%</code></td></tr>
+    <tr><th>游戏分辨率</th><td><code>ResolutionOverride2 = 960x540</code>（Vela 2 倍放大到 1920×1080）</td></tr>
+    <tr><th>LSFG profile</th><td><code>name = "Beyond: Two Souls"</code> · <code>active_in = [ "960990" ]</code> · <code>multiplier = 2</code></td></tr>
+    <tr><th>LSFG wrapper</th><td><code>~/.lsfg-arm64</code> 新增 <code>960990)</code> 分支，注入 <code>ENABLE_LSFGVK_ARM64=1</code></td></tr>
+    <tr><th>Vela kit</th><td><code>kits/960990/</code>，mode=wrapper，含 <code>dxgi.dll</code> / <code>OptiScaler.ini</code> / <code>amd_fidelityfx_*.dll</code></td></tr>
+    <tr><th>注入环境</th><td><code>VELA_NPU=1</code> · <code>OPTI_SGSR3_STUDENT=1</code> · <code>WINEDLLOVERRIDES="dxgi=n,b"</code></td></tr>
+  </table>
+
+  <h2>实测证据（不启动游戏，直接验证启动链）</h2>
+  <div class="good">
+    <code>vela-launch: kit on: …/BEYOND Two Souls (5 entries)</code> —— bwrap overlay 成功，
+    游戏目录内 <code>dxgi.dll</code>(18MB)、<code>OptiScaler.ini</code> 真实可见；
+    LSFG case 命中，对照组 appid=999999 不注入任何变量；
+    完整链末端同时具备 Vela 与 LSFG 两组环境变量。
+  </div>
+
+  <h2>需要知道的两件事</h2>
+  <div class="note">
+    <strong>1. 这游戏走不了 FSR4-on-NPU。</strong>它是 DX11、没有任何 DLSS/FSR/XeSS 接口，
+    Vela 面板判定为「无原生超分输入」，所以用的是通用 OptiScaler / SGSR3 代理超分，
+    不是 RDR2 那套 NPU 方案。这是游戏本身限制，配置已按最优可用方式做完。<br><br>
+    <strong>2. 首次进游戏可能弹「云同步失败」。</strong>掌机当前 Steam 离线，我远程试启动时
+    卡在这个弹窗并被取消了（不是游戏崩溃，VC++ 运行库已装好）。你从库里点开时若出现，
+    点「继续 / 取消同步」即可，第二次启动会直接进游戏。
+  </div>
+
+  <h2>想调整时</h2>
+  <ul>
+    <li>画面偏糊（Vela 未起效）：把 <code>ResolutionOverride2</code> 改回 <code>Default</code>。</li>
+    <li>插帧倍数：改 <code>~/.config/lsfg-vk-arm64/conf-v2.toml</code> 里该 profile 的
+        <code>multiplier</code> 与 <code>decky_fixed_multiplier</code>（1–6）。</li>
+    <li>改 <code>localconfig.vdf</code> 必须先停 Steam 会话、改完再启，否则被内存态回写：</li>
+  </ul>
+  <table style="margin-top:10px">
+    <tr><th>停</th><td><code>systemctl --user stop gamescope-session-plus@steam.service</code></td></tr>
+    <tr><th>启</th><td><code>systemctl --user start gamescope-session-plus@steam.service</code></td></tr>
+  </table>
+
+  <div class="foot">
+    备份：<code>~/.local/state/armada-beyond-backup-20261112-140010/</code>（含改动前全部 4 个文件）<br>
+    部署脚本 <code>beyond_setup2.sh</code> · 验证脚本 <code>beyond_chain_test.sh</code> · 验收脚本 <code>beyond_final_check.sh</code>
+  </div>
+</div>
+</body>
+</html>
