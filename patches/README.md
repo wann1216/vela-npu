@@ -6,9 +6,10 @@
 ## 0. Vela 0.15.7-cn2（2026-12-02 起）用 `vela_restore_patch.py`
 
 新版插件自带「系统文件包」按钮和排除列表，已不做 `bootstrap.py` / `extras.py` 那套。
-但有两个实测问题：① `gh-proxy.com` 镜像 0/3 全断，安装脚本抓不到；② 手柄聚焦时
+但有三个实测问题：① `gh-proxy.com` 镜像 0/3 全断，安装脚本抓不到；② 手柄聚焦时
 `.vela-tile.gpfocus` 的 `background:#fff !important` 会把「齐全后灰化禁用」的按钮刷白，
-看起来像还能点。用幂等补丁脚本一次修好：
+看起来像还能点；③ 面板底部的更新开关没了（新版只剩每天一次 toast），而「系统」页里的
+上游更新区块指向 `zrprod9-cmyk/vela`，点更新会把中文版覆盖成上游版。用幂等补丁脚本一次修好：
 
 ```bash
 P=~/homebrew/plugins/Vela
@@ -18,10 +19,16 @@ python3 patches/vela_restore_patch.py "$P"
 echo armada | sudo -S -p '' systemctl restart plugin_loader
 ```
 
-脚本做三件事：镜像换成 `ghfast.top` / `ghproxy.net` / 直连并 3 轮 × 3 源重试（下载后
+脚本做五件事：镜像换成 `ghfast.top` / `ghproxy.net` / 直连并 3 轮 × 3 源重试（下载后
 校验脚本体积和关键标记）；给禁用按钮加 `.vela-disabled` 类与同优先级 `!important` 灰态；
-齐全时文案补「按钮变灰属正常」。重复执行会跳过已应用的改动。
+齐全时文案补「按钮变灰属正常」；**删掉指向上游的 UpdateSection**（防自动更新覆盖中文版）；
+底部补回「自动检查更新」开关 + 「检查更新（有新版自动安装）」按钮，走 `cn_update_*`
+后端、指向 `wann1216/vela-cn`。重复执行会跳过已应用的改动。
 **插件每次更新都会覆盖这些改动，更新后必须重跑。**
+
+参考事实（2026-12-02 实测）：NPU 系统包指向上游 `zrprod9-cmyk/vela` 的
+`vela-npu-sysext-26.raw`（141.8MB，安装脚本自带 sha256 校验），装好后 5 项全绿、
+37 个图齐全、守护进程 `backend qnn` 在跑——包本身没问题，问题只在面板提示与更新指向。
 
 ## 1. `main.py`（三行调用，旧版 0.15.4）
 

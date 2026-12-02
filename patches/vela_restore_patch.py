@@ -20,10 +20,13 @@ def patch(path, pairs):
         s = f.read()
     orig = s
     for tag, old, new in pairs:
-        if new in s:
+        if new and new in s:
             print(f"  [skip] {tag}: 已应用")
             continue
         if old not in s:
+            if not new:
+                print(f"  [skip] {tag}: 已应用")
+                continue
             raise SystemExit(f"  [FAIL] {tag}: 找不到锚点，请检查插件版本")
         s = s.replace(old, new, 1)
         print(f"  [ok]   {tag}")
@@ -69,7 +72,54 @@ new_cls = '''        active ? "vela-active" : "",
         disabled ? "vela-disabled" : "",'''
 old_note = 'children: done ? "无需操作" : "从 GitHub 获取（经国内镜像，约 145MB）"'
 new_note = 'children: done ? "无需操作（按钮变灰属正常）" : "从 GitHub 获取（经国内镜像，约 145MB）"'
+old_upstream = "SP_JSX.jsx(UpdateSection, { up: up }), "
+new_upstream = ""
+old_cnupdate = '''    const renderCnUpdate = () => (SP_JSX.jsx(DFL.PanelSectionRow, {
+        children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 3, marginTop: 12, opacity: 0.75 }, children: [
+            SP_JSX.jsx("div", { style: { fontSize: 11, fontWeight: 700, color: "#cbd5e1" }, children: "Vela 中文版 v" + VERSION }),
+            SP_JSX.jsx("div", { style: { fontSize: 10, lineHeight: 1.5, color: "#94a3b8" }, children: "骁龙掌机按游戏超分：用 FSR 4（NPU）/ FSR 3 / SGSR 2 替代游戏自带的 DLSS / FSR，画面与帧数自己选。" }),
+            SP_JSX.jsx("div", { style: { fontSize: 10, lineHeight: 1.5, color: "#64748b" }, children: "汉化与增补：wann1216/vela-cn · 上游：zrprod9-cmyk/vela（GPL-3.0）" })
+        ] })
+    }));'''
+new_cnupdate = '''    const renderCnUpdate = () => (SP_JSX.jsx(DFL.PanelSectionRow, {
+        children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6, marginTop: 12 }, children: [
+            SP_JSX.jsx(VelaToggleRow, {
+                label: "自动检查更新",
+                description: "每天最多查一次 · 指向 wann1216/vela-cn（你的 GitHub）",
+                checked: cnUpdAutoOn,
+                onChange: async (v) => {
+                    setCnUpdAutoOn(!!v);
+                    try { await cnUpdAuto(!!v); } catch (e) { /* 忽略 */ }
+                }
+            }),
+            SP_JSX.jsx(VelaBtn, {
+                variant: "action", busy: cnBusy === "upd",
+                onClick: async () => {
+                    setCnBusy("upd");
+                    try {
+                        const r = await cnUpdCheck();
+                        if (!r || !r.ok) {
+                            toaster.toast({ title: "检查失败", body: String((r && r.error) || "网络不通"), duration: 5000 });
+                        }
+                        else if (r.has_update) {
+                            const a = await cnUpdApply();
+                            toaster.toast({ title: a && a.ok ? "已更新到 v" + r.latest : "更新失败", body: String((a && (a.note || a.error)) || ""), duration: 8000 });
+                        }
+                        else {
+                            toaster.toast({ title: "已是最新", body: "当前 v" + r.current, duration: 4000 });
+                        }
+                    }
+                    catch (e) { toaster.toast({ title: "更新失败", body: String(e), duration: 5000 }); }
+                    finally { setCnBusy(""); }
+                },
+                children: [SP_JSX.jsx("div", { style: { fontSize: 12, fontWeight: 700, color: "#fff" }, children: "检查更新（有新版自动安装）" }),
+                           SP_JSX.jsx("div", { style: { fontSize: 10, color: "#94a3b8" }, children: "当前 v" + VERSION + " · 汉化与增补：wann1216/vela-cn · 上游：zrprod9-cmyk/vela（GPL-3.0）" })]
+            })
+        ] })
+    }));'''
 patch(JS, [("禁用按钮 CSS", old_css_tail, new_css_tail),
            ("禁用按钮 class", old_cls, new_cls),
-           ("齐全说明", old_note, new_note)])
+           ("齐全说明", old_note, new_note),
+           ("去掉上游更新区块", old_upstream, new_upstream),
+           ("底部更新开关+按钮", old_cnupdate, new_cnupdate)])
 print("完成")
