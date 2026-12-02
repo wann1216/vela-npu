@@ -14,7 +14,7 @@
 |---|---|---|
 | **A. 上游还是 0.15.7**，你要一份「我现在的样子」 | `./apply.sh`（L2 diff + L3 脚本），完事后再 `./verify.sh --baseline` | 3 分钟 |
 | **B. 上游发了新版**（≠0.15.7） | 先按仓库根 `../UPGRADE-TEMPLATE.md` 把中文层搬到新版，再 `apply.sh --l3-only` | 半天，含人工判断 |
-| **C. 只想在掌机上用，不想改造** | 别用本包，直接装 `wann1216/vela-cn` 的 release 包 | 2 分钟 |
+| **C. 只想在掌机上用，不想改造** | 别用本包，直接装 `wann1216/vela-cn` 的 release 包（源码见同仓库 `vela-cn` 分支） | 2 分钟 |
 
 判断版本：
 
@@ -29,14 +29,15 @@ python3 -c "import json;print(json.load(open('原版目录/upscale/package.json'
 
 ```
 L1 上游原版  ──►  L2 中文层  ──►  L3 本机定制层
-   zrprod9         wann1216/         本包 patches/
-   release zip     vela-cn           vela_restore_patch.py
+   zrprod9          vela-npu       本包 patches/
+   release zip      的 vela-cn      vela_restore_patch.py
+                    分支
 ```
 
 | 层 | 内容 | 载体 | 被覆盖后 |
 |---|---|---|---|
 | **L1** | 插件全量：`main.py` `dist/index.js` `py_modules/` `assets/` | 上游 release `vela-X.Y.Z.zip` | — |
-| **L2** | 202 词条汉化、游戏排除、系统文件包按钮、中文更新通道（`CN_REPO=wann1216/vela-cn`） | `../patches/upstream-0.15.7-to-cn2/*.patch`（4 个 unified diff） | 重打 |
+| **L2** | 202 词条汉化、游戏排除、系统文件包按钮、中文更新通道（`CN_REPO=wann1216/vela-cn`） | `../patches/upstream-0.15.7-to-cn2/*.patch`（4 个 unified diff）；源码在同仓库 [`vela-cn` 分支](https://github.com/wann1216/vela-npu/tree/vela-cn) | 重打 |
 | **L3** | 16 处本机定制（NPU 下载提速、返回值解包、处理器预设…） | `../patches/vela_restore_patch.py`（幂等） | **必重跑** |
 
 > ⚠️ **L3 的锚点是 L2 的中文文本**。对纯 L1 原版跑 L3 一定 `[FAIL] 找不到锚点`，

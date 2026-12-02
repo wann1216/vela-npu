@@ -9,7 +9,7 @@
 | 层 | 是什么 | 放在哪 | 上游更新后 |
 |---|---|---|---|
 | **L1 上游原版** | 插件全量：`main.py`、`dist/index.js`、`py_modules/`、`assets/` | 上游 release `vela-X.Y.Z.zip` | 换新版 |
-| **L2 中文层** | 完整汉化（202 词条）+ 排除游戏 + 系统文件包按钮 + 中文更新通道 | `wann1216/vela-cn` release 小包（**只含 4 个代码文件**）；diff 快照 `patches/upstream-0.15.7-to-cn2/` | 被覆盖 → 重打 |
+| **L2 中文层** | 完整汉化（202 词条）+ 排除游戏 + 系统文件包按钮 + 中文更新通道 | **源码在本仓库 `vela-cn` 分支**（原 `wann1216/vela-cn` 仓库已并入）；发布包仍是 `wann1216/vela-cn` release 小包（**只含 4 个代码文件**）；diff 快照 `patches/upstream-0.15.7-to-cn2/` | 被覆盖 → 重打 |
 | **L3 补丁层** | 16 处本机定制（清单见 §4） | `patches/vela_restore_patch.py`（幂等） | 被覆盖 → **必重跑** |
 
 覆盖链：**L1 ← L2 ← L3**。
@@ -107,6 +107,9 @@ cd cn-$V && zip -r ../vela-cn-$V-cn1.zip \
 ### ⑦ 发布 vela-cn release
 
 ```bash
+# 源码改动先提交到本仓库 vela-cn 分支：
+#   git checkout vela-cn && git add -A && git commit -m "..." && git push origin vela-cn
+# 再发 release（更新器读的是 release 包，不是分支）。
 # tag vX.Y.Z-cnN；更新器读 releases/latest 的第一个 .zip → 一个 release 只放一个 zip
 # 本机无 gh CLI，走 API（PAT 用完即弃，不落盘）：
 curl -X POST -H "Authorization: Bearer $TOKEN" https://api.github.com/repos/wann1216/vela-cn/releases \
@@ -186,7 +189,8 @@ diff -u --label a/upscale/main.py --label b/upscale/main.py \
 | 东西 | 位置 |
 |---|---|
 | 上游原版 | `zrprod9-cmyk/vela` releases（`vela-X.Y.Z.zip` + `.sha256` + NPU sysext） |
-| 中文版发布 | `wann1216/vela-cn` releases（更新通道 `CN_REPO`，读 latest 第一个 `.zip`） |
-| 词条表 / 汉化工具 | `vela-cn` 仓库 `tools/vela-zh.json`（202 条）、`tools/build_vela_cn.py` |
+| 中文版源码 | **本仓库 `vela-cn` 分支**（`git checkout vela-cn`；原 `wann1216/vela-cn` 仓库已并入此分支） |
+| 中文版发布 | `wann1216/vela-cn` releases（更新通道 `CN_REPO`，读 latest 第一个 `.zip`）——**尚未迁到本仓库**，迁之前别删旧仓库 |
+| 词条表 / 汉化工具 | `vela-cn` 分支的 `tools/vela-zh.json`（202 条）、`tools/build_vela_cn.py` |
 | 本仓库 | `wann1216/vela-npu`：`patches/`（L3 + L2 diff 快照）、`system/`（NPU 系统件） |
 | 掌机插件 | `/var/home/armada/homebrew/plugins/Vela`；loader 日志 `journalctl -u plugin_loader` |

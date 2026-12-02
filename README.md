@@ -5,6 +5,16 @@
 
 面向 Odin 2 Portal / SM8550 / Adreno 740 / v73 NPU 这类机器。
 
+## 两个分支
+
+| 分支 | 是什么 | 谁在用 |
+|---|---|---|
+| **`main`**（默认） | NPU 补丁包：改版 `fsr4npud`、开机补启 unit、37 张图清单、`patches/` 恢复补丁、`workpack/` 任务包 | 装机、修 NPU、升级上游 |
+| **[`vela-cn`](https://github.com/wann1216/vela-npu/tree/vela-cn)** | Vela 插件**源码本体**：汉化（202 词条）、排除游戏、系统文件包按钮、中文更新通道 | 改插件代码、发插件新版本 |
+
+两个分支历史独立（`vela-cn` 带着原 `wann1216/vela-cn` 仓库的完整提交历史，从 580e90f 起）。
+**改插件 → 切到 `vela-cn` 分支；改 NPU/系统件 → 留在 `main`。**
+
 > **要把上游原版 Vela 改成「现在这一版」（汉化 + 16 处本机定制）？**
 > 用 [`workpack/`](workpack/README.md)：给 AI 读的任务包，`./workpack/apply.sh 原版目录 输出目录`
 > 一条命令搞定，`./workpack/verify.sh 输出目录 --baseline` 验收（2026-12-02 实测与掌机现网逐字节一致）。
