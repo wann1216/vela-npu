@@ -19,13 +19,16 @@ python3 patches/vela_restore_patch.py "$P"
 echo armada | sudo -S -p '' systemctl restart plugin_loader
 ```
 
-脚本做六件事：镜像换成 `ghfast.top` / `ghproxy.net` / 直连并 3 轮 × 3 源重试（下载后
+脚本做七件事：镜像换成 `ghfast.top` / `ghproxy.net` / 直连并 3 轮 × 3 源重试（下载后
 校验脚本体积和关键标记）；**141.8MB 的 NPU 包也走镜像轮转 + 断点续传 + 12 秒无速度弃源**，
 从脚本里读包名和 sha256、校验过后 `--local` 交给安装脚本（原来大包是脚本内直连 GitHub
 一条 curl 干等，实测 ghfast 58 秒 / 2.5MB/s，断点续传中途失败不丢已下部分）；给禁用按钮加 `.vela-disabled` 类与同优先级 `!important` 灰态；
 齐全时文案补「按钮变灰属正常」；**删掉指向上游的 UpdateSection**（防自动更新覆盖中文版）；
 底部更新区 = 「自动检查更新」开关 + 简介（2026-12-02 定稿：不要手动更新按钮，开关走
-`cn_update_*`、指向 `wann1216/vela-cn`）；**「从 Vela 排除此游戏」开关移到面板最上面**；
+`cn_update_*`、指向 `wann1216/vela-cn`）；**「从 Vela 排除此游戏」开关移到面板最上面**；**「处理器预设」**（收起式区块，点开一排
+处理器方块：865=30帧/720p、8 Gen 2=60帧/720p、8 Gen 3=60帧/1080p、Q8=60帧/1080p；点方块
+套用到当前游戏——帧率=FG Base FPS Cap、分辨率=Steam 每游戏分辨率覆盖；预设分辨率不再被
+window_fix 自动重置回全屏；芯片选择记住为本机默认并按 device.py 的 soc 自动预选）；
 **返回值解包 `_cnUnwrap`**——后端 `_run` 统一包 `{ok,data}`，而中文版的 cn* 调用用裸
 `callable` 直读 `r.auto`/`r.list`/`r.installed`，全读在信封层（undefined），症状是
 「自动更新开关存不上/进面板就是关」「按钮显示更新剩下的 NaN 项」「排除开关不亮、
