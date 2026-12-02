@@ -1,0 +1,305 @@
+--- a/upscale/main.py
++++ b/upscale/main.py
+@@ -1,5 +1,7 @@
+ import asyncio
+ import json
++import subprocess
++import urllib.request
+ import os
+ import sys
+ import time
+@@ -65,6 +67,251 @@
+ IDLE_FULL_EVERY = 30   # V14: passes of the 10 s loop between two full checks of a closed, untouched set-up game (5 min)
+ 
+ 
++# ===== 中文版追加：排除游戏 / 系统文件包 =====
++CN_EXCLUDE = os.path.join(os.path.expanduser("~"), ".local", "share", "vela", "exclude.json")
++CN_NPU_URLS = ["https://ghfast.top/https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh",
++               "https://gh-proxy.com/https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh",
++               "https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh"]
++CN_NPU_CMD = (
++    'set -e; '
++    'ADSP=/usr/lib/rfsa/adsp; '
++    'if [ ! -e /dev/disk/by-partlabel/dsp_a ] && [ -f "$ADSP/libc++.so.1" ]; then '
++    'dd if=/dev/zero of=/tmp/dsp.img bs=1M count=32 status=none; mkfs.ext4 -F -q /tmp/dsp.img; '
++    'mkdir -p /tmp/dspmnt; mount -o loop /tmp/dsp.img /tmp/dspmnt; mkdir -p /tmp/dspmnt/cdsp; '
++    'cp "$ADSP/fastrpc_shell_unsigned_3" "$ADSP/libc++.so.1" "$ADSP/libc++abi.so.1" /tmp/dspmnt/cdsp/; '
++    'sync; umount /tmp/dspmnt; fi; '
++    'for u in ' + " ".join(CN_NPU_URLS) + '; do curl -fsSL "$u" -o /tmp/vela-npu.sh && break; done; '
++    'if [ -e /dev/disk/by-partlabel/dsp_a ]; then bash /tmp/vela-npu.sh --force; '
++    'else VELA_NPU_PART=/tmp/dsp.img bash /tmp/vela-npu.sh --force; fi'
++)
++
++
++def _cn_read_excluded():
++    try:
++        with open(CN_EXCLUDE, "r", encoding="utf-8") as f:
++            return [str(x) for x in (json.load(f) or {}).get("appids", [])]
++    except Exception:
++        return []
++
++
++def _cn_write_excluded(ids):
++    os.makedirs(os.path.dirname(CN_EXCLUDE), exist_ok=True)
++    tmp = CN_EXCLUDE + ".tmp"
++    with open(tmp, "w", encoding="utf-8") as f:
++        json.dump({"appids": sorted(set(ids))}, f)
++    os.replace(tmp, CN_EXCLUDE)
++
++
++def cn_excluded_list():
++    return {"ok": True, "list": _cn_read_excluded()}
++
++
++def cn_excluded_set(appid, on):
++    aid = str(appid or "").strip()
++    if not aid:
++        return {"ok": False, "error": "缺少 appid"}
++    cur = _cn_read_excluded()
++    if on:
++        if aid not in cur:
++            cur.append(aid)
++        note = "已排除 %s，重启游戏后 Vela 不再介入" % aid
++    else:
++        cur = [x for x in cur if x != aid]
++        note = "已恢复对 %s 启用" % aid
++    _cn_write_excluded(cur)
++    return {"ok": True, "list": _cn_read_excluded(), "note": note}
++
++
++def cn_npu_install():
++    """跑上游安装脚本，并按日志判断真实结果（脚本退出码 0 也可能是失败）。"""
++    try:
++        p = subprocess.run(["bash", "-lc", CN_NPU_CMD], capture_output=True, text=True, timeout=1800)
++        out = ((p.stdout or "") + (p.stderr or "")).strip()
++        low = out.lower()
++        if "no dsp partition" in low:
++            return {"ok": False, "error": "本机没有 dsp 分区（/dev/disk/by-partlabel/dsp_a），"
++                                          "新版系统文件包装不上。当前 NPU 仍在用旧包工作，不影响使用。"}
++        if "failed" in low or p.returncode != 0:
++            tail = out[-300:].strip()
++            return {"ok": False, "error": "安装失败：%s" % (tail or ("返回码 %d" % p.returncode))}
++        return {"ok": True, "note": "系统文件包安装完成（如仍提示缺 NPU，请重启主机）"}
++    except subprocess.TimeoutExpired:
++        return {"ok": False, "error": "安装超时（30 分钟），可能卡在下载"}
++    except Exception as exc:  # noqa: BLE001
++        return {"ok": False, "error": "%s: %s" % (type(exc).__name__, exc)}
++
++# ===== 中文版追加：更新检查（走国内镜像）=====
++CN_REPO = "wann1216/vela-cn"
++CN_MIRRORS = ["https://ghfast.top/", "https://gh-proxy.com/", "https://ghproxy.net/", ""]
++CN_UA = {"User-Agent": "vela-cn-updater"}
++CN_PREF = os.path.join(os.path.expanduser("~"), ".local", "share", "vela", "cn-update.json")
++
++
++def _cn_http(url, timeout=25):
++    """按镜像顺序尝试取回字节；空串表示直连。"""
++    last = None
++    for m in CN_MIRRORS:
++        try:
++            req = urllib.request.Request(m + url, headers=CN_UA)
++            with urllib.request.urlopen(req, timeout=timeout) as r:
++                return r.read(), m or "直连"
++        except Exception as exc:  # noqa: BLE001
++            last = exc
++            continue
++    raise last if last else RuntimeError("没有可用通道")
++
++
++def _cn_pref(read=True, **kw):
++    data = {"auto": True}
++    try:
++        with open(CN_PREF, "r", encoding="utf-8") as f:
++            data.update(json.load(f) or {})
++    except Exception:
++        pass
++    if not read:
++        data.update(kw)
++        os.makedirs(os.path.dirname(CN_PREF), exist_ok=True)
++        with open(CN_PREF, "w", encoding="utf-8") as f:
++            json.dump(data, f)
++    return data
++
++
++def _cn_ver(v):
++    out = []
++    for part in str(v).replace("-", ".").split("."):
++        if part.isdigit():
++            out.append(int(part))
++    return out
++
++
++def cn_update_pref(auto=None):
++    cur = _cn_pref()
++    if auto is None:
++        return {"ok": True, "auto": bool(cur.get("auto", True))}
++    _cn_pref(read=False, auto=bool(auto))
++    return {"ok": True, "auto": bool(auto), "note": "自动检查已%s" % ("开启" if auto else "关闭")}
++
++
++def cn_update_check():
++    cur = ""
++    try:
++        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "package.json"), encoding="utf-8") as f:
++            cur = json.load(f).get("version", "")
++    except Exception:
++        pass
++    try:
++        raw, via = _cn_http("https://api.github.com/repos/%s/releases/latest" % CN_REPO)
++        d = json.loads(raw.decode("utf-8"))
++    except Exception as exc:  # noqa: BLE001
++        return {"ok": False, "current": cur, "error": "连不上 GitHub（镜像都试过了）：%s" % type(exc).__name__}
++    latest = (d.get("tag_name") or "").lstrip("v")
++    asset = ""
++    for a in d.get("assets") or []:
++        if a.get("name", "").endswith(".zip"):
++            asset = a.get("browser_download_url", "")
++            break
++    return {"ok": True, "current": cur, "latest": latest, "asset": asset, "via": via,
++            "notes": (d.get("body") or "")[:300],
++            "has_update": bool(latest) and _cn_ver(latest) > _cn_ver(cur)}
++
++
++def cn_update_apply():
++    chk = cn_update_check()
++    if not chk.get("ok"):
++        return chk
++    if not chk.get("has_update"):
++        return {"ok": True, "note": "已是最新（%s）" % chk.get("current")}
++    asset = chk.get("asset")
++    if not asset:
++        return {"ok": False, "error": "新版本没有 zip 资源"}
++    try:
++        raw, via = _cn_http(asset, timeout=180)
++    except Exception as exc:  # noqa: BLE001
++        return {"ok": False, "error": "下载失败：%s" % type(exc).__name__}
++    try:
++        import io as _io
++        import zipfile
++        here = os.path.dirname(os.path.abspath(__file__))
++        z = zipfile.ZipFile(_io.BytesIO(raw))
++        names = [n for n in z.namelist() if not n.endswith("/")]
++        if not names:
++            return {"ok": False, "error": "包里是空的"}
++        # 包里有什么就替换什么：代码小包只换代码，全量包含 assets 一起换，
++        # 这样上游改了 assets 也能跟上，不会出现代码新版配旧资源。
++        here = os.path.dirname(os.path.abspath(__file__))
++        n_written = 0
++        for n in names:
++            rel = n.split("/", 1)[1] if n.split("/")[0] in ("upscale", "Vela", "vela") else n
++            if rel.startswith("../") or rel.startswith("/"):
++                continue
++            dst = os.path.join(here, rel)
++            os.makedirs(os.path.dirname(dst), exist_ok=True)
++            with open(dst, "wb") as f:
++                f.write(z.read(n))
++            n_written += 1
++        return {"ok": True, "note": "已更新到 %s（经 %s，%d 个文件），请重载插件" % (chk.get("latest"), via, n_written), "restart": True}
++    except Exception as exc:  # noqa: BLE001
++        return {"ok": False, "error": "安装失败：%s" % exc}
++
++
++# ===== 中文版：系统文件（NPU 模型）安装进度 =====
++CN_PKG_ITEMS = [
++    ("主扩展包", "ext:armada-vela-npu.raw"),
++    ("QNN 运行库", "ext:armada-vela-npu-qnn"),
++    ("附加模型包", "ext:vela-npu-extra"),
++    ("NPU 监听服务", "svc:vela-npu-listener.service"),
++    ("设备节点初始化", "svc:vela-npu-setup.service"),
++]
++CN_EXT_DIRS = ("/var/lib/extensions", "/run/extensions", "/etc/extensions")
++
++
++def _cn_svc_active(unit):
++    try:
++        p = subprocess.run(["systemctl", "is-active", unit], capture_output=True, text=True, timeout=8)
++        return p.stdout.strip() in ("active", "exited", "running")
++    except Exception:
++        return False
++
++
++def cn_pkg_status():
++    items, ok_n = [], 0
++    for name, probe in CN_PKG_ITEMS:
++        if probe.startswith("svc:"):
++            good = _cn_svc_active(probe[4:])
++        elif probe.startswith("ext:"):
++            name = probe[4:]
++            good = any(os.path.exists(os.path.join(d, name)) for d in CN_EXT_DIRS)
++        else:
++            good = os.path.exists(probe)
++        if good:
++            ok_n += 1
++        items.append({"name": name, "ok": good})
++    ver = ""
++    try:
++        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "package.json"), encoding="utf-8") as f:
++            ver = json.load(f).get("version", "")
++    except Exception:
++        pass
++    # 包年代：raw 体积与修改时间只能粗判（无 VERSION 文件）
++    pkg = "未知"; npu_alive = False
++    try:
++        raw = "/var/lib/extensions/armada-vela-npu.raw"
++        if os.path.exists(raw):
++            mb = os.path.getsize(raw) / 1024 / 1024
++            pkg = "包 26" if mb >= 140 else "旧包（%dMB，包 26 需 145MB）" % int(mb)
++        p = subprocess.run(["pgrep", "-f", "fsr4npud"], capture_output=True, text=True, timeout=8)
++        npu_alive = bool(p.stdout.strip())
++    except Exception:
++        pass
++    adsp = "/usr/lib/rfsa/adsp"
++    can_upgrade = os.path.exists("/dev/disk/by-partlabel/dsp_a") or (
++        os.path.exists(os.path.join(adsp, "libc++.so.1")) and os.path.exists(os.path.join(adsp, "fastrpc_shell_unsigned_3")))
++    return {"ok": True, "version": ver, "installed": ok_n,
++            "total": len(CN_PKG_ITEMS), "items": items,
++            "pkg": pkg, "npu_alive": npu_alive, "can_upgrade": can_upgrade,
++            "complete": ok_n == len(CN_PKG_ITEMS)}
++
++
+ class Plugin:
+     async def _main(self):
+         home, settings = decky.DECKY_USER_HOME, decky.DECKY_PLUGIN_SETTINGS_DIR
+@@ -505,6 +752,33 @@
+ 
+     # ---- updates (py_modules/updater.py) ----
+ 
++    async def cn_pkg_status(self):
++        return await self._run(cn_pkg_status)
++
++    # ===== 中文版：更新检查 =====
++    async def cn_update_state(self):
++        return await self._run(cn_update_pref)
++
++    async def cn_update_auto(self, on):
++        return await self._run(cn_update_pref, bool(on))
++
++    async def cn_update_check(self):
++        return await self._run(cn_update_check, lock=False)
++
++    async def cn_update_apply(self):
++        return await self._run(cn_update_apply, lock=False)
++
++    # ===== 中文版：排除游戏 / 系统文件包 =====
++    async def excluded_list(self):
++        return await self._run(cn_excluded_list)
++
++    async def excluded_set(self, appid, on):
++        self._cn_note = "exclude"
++        return await self._run(cn_excluded_set, appid, bool(on))
++
++    async def npu_install(self):
++        return await self._run(cn_npu_install, lock=False)
++
+     async def update_state(self, auto=True):
+         """The panel opens: the cached answer, after the automatic check when it is due (auto)."""
+         return await self._run(self.upd.check if auto else self.upd.state, lock=False)
+@@ -980,6 +1254,8 @@
+         return {"launch_options": launch, "resolution": override, "model": model}
+ 
+     async def apply_model(self, appid, model, launch_options, resolution):
++        if str(appid) in _cn_read_excluded():
++            return {"ok": True, "skipped": True, "note": "该游戏已排除，Vela 不介入"}
+         res = await self._run(self._apply_model, str(appid), str(model), launch_options, resolution)
+         if str(model) != "off" and sgsr3.is_shortcut(appid):
+             self.s3.learned.confirm(appid)  # the player set Vela up for the game the panel named

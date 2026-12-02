@@ -1,16 +1,23 @@
 # vela-npu 仓库内文件校验清单
 # 用法：在仓库根目录执行   sha256sum -c SHA256SUMS
 # Release 资产（zip 包、sysfiles 的 5 个 .bin）见 SHA256SUMS.release
-# 生成：2026-12-02，逐 git blob 实算（14 个文件）
+# 生成：2026-12-02，逐 git blob 实算（21 个文件）
 2d65bb07163d19419f44b5ce4a45b34f624d9746df272de11684bcf327ce37f1  INSTALL.md
-4104ee8b8fc00d18a02f0220e99b9326f3db014a37670618305f686dcdc6b272  README.md
+e9a565cc0e15ede4ffd1148e2f8ba95d88ae8cbaf4cba428e1613ee26f7072a9  README.md
 7386535e728b10c8fd3bf4da2b9bbb59d86d37211c66591894273ce504e38cb4  SHA256SUMS.release
+a1f8d5075b5cb9cdf7bde83a543d45fc039553cf820d6f02ba17fe97917e3466  UPGRADE-TEMPLATE.md
 7724a473cf95a368b66421971d9b29d90d11727abed08d85dfaa21860d3ca4ab  WORKBUDDY.md
 f47aa9aa2962ba782e274facabc2494dedec841d8f196cc5cae0bc71d9ec2aea  dist/README.md
+ce772ed1897cd2891d2537af71e7901879834ef47f501396ceee52e8d45a6457  docs/vela-preset-preview.html
+250bb30d873352e69b2126065de5ee18d3b7addb1467c5e010a3f9b58e9b2f3c  docs/vela-update-fix-report.html
 276736a8a2aae2375229f4a8a49f149cfc12f6869bc5054c3ccd1460dae28151  install.sh
-84b16ade7112dc79875db55d98aad8dd80ce3c7f3f0733f802f89d6b79fd78b0  patches/README.md
+13f34459d7ad1996c1f6694e36042fdcb25dc35d415973a951c6620e7e18c61d  patches/README.md
 5332fa0372eaccccb9973a0968a68c921975523cd078fdb8a233a3a735b4bb6b  patches/bootstrap.py
 57192eeb03e102d2c7f929971cd31c65b77f900cefefa00cfc43f3fd5aab34b6  patches/extras.py
+0012ed98f8f8f9ee23965bc69bc9ea2cd7a8b4195db960997831d57d77b3e3a8  patches/upstream-0.15.7-to-cn2/index.js.patch
+2e6905e94474d4b765e42b07c45613e056b9bc38c698b1cf75e0102d3e068c51  patches/upstream-0.15.7-to-cn2/main.py.patch
+a41b8f09ac659fc24eff69849fa7831bdbba5ff9078ea108445a5d4a8c869c6d  patches/upstream-0.15.7-to-cn2/package.json.patch
+18a7330386451b5778af1f37ad8d6a10160bdcf9d211cb978612d7a542922856  patches/upstream-0.15.7-to-cn2/plugin.json.patch
 b83a5f1e53cd7cef9262eae6684f5aee316e77b606ef54748f13f145dc43ac8c  patches/vela_restore_patch.py
 08d3a312e2b5e6fd0f5e329768bc346c418747f8769f841182401d2a85cce334  system/npu-fix/fsr4npud-t8
 5280a6aaed9d3e7f67f499f48e1686f0a52f6b4c58c72e28ce408c0e068c500f  system/systemd/vela-npu-boot.service

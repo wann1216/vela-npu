@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Vela 更新与修复内容报告 · 0.9.0 → 0.13.0</title>
+<style>
+  :root{
+    --bg:#0b0e11; --panel:#13181d; --panel2:#171d23; --line:#242c34;
+    --fg:#e6edf3; --fg2:#9aa7b4; --fg3:#6b7887;
+    --acc:#ccff00; --acc2:#9abf0e; --cyan:#4fd1c5; --blue:#5aa9ff;
+    --warn:#ffb020; --danger:#ff5d5d; --ok:#3ddc84;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    font-size:15px; line-height:1.72; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:44px 26px 90px}
+  header{border-bottom:1px solid var(--line); padding-bottom:26px; margin-bottom:34px}
+  .kicker{font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--acc2); font-weight:700}
+  h1{font-size:31px; line-height:1.28; margin:12px 0 14px; letter-spacing:-.01em}
+  h1 em{font-style:normal; color:var(--acc)}
+  .sub{color:var(--fg2); font-size:14.5px; margin:0}
+  .meta{margin-top:18px; display:flex; flex-wrap:wrap; gap:8px}
+  .chip{
+    font-size:12.5px; padding:4px 11px; border-radius:999px;
+    background:var(--panel2); border:1px solid var(--line); color:var(--fg2);
+  }
+  .chip b{color:var(--fg); font-weight:600}
+  h2{
+    font-size:20px; margin:52px 0 16px; padding-left:13px;
+    border-left:3px solid var(--acc); line-height:1.35;
+  }
+  h3{font-size:16px; margin:30px 0 10px; color:var(--fg)}
+  p{margin:11px 0}
+  .lead{font-size:16px; color:#cfd9e3}
+  /* 结论卡 */
+  .verdict{
+    background:linear-gradient(135deg,#141a12 0%,#13181d 62%);
+    border:1px solid #2e3a1c; border-radius:14px; padding:24px 26px; margin-bottom:8px;
+  }
+  .verdict h3{margin-top:0; color:var(--acc); font-size:15px; letter-spacing:.04em}
+  .verdict ol{margin:14px 0 0; padding-left:22px}
+  .verdict li{margin:11px 0; color:#dde5ec}
+  .verdict li b{color:#fff}
+  /* 表格 */
+  .tbl{width:100%; border-collapse:collapse; margin:16px 0 6px; font-size:13.5px}
+  .tbl th{
+    text-align:left; font-weight:600; color:var(--fg3); font-size:11.5px;
+    letter-spacing:.09em; text-transform:uppercase; padding:9px 10px;
+    border-bottom:1px solid var(--line); white-space:nowrap;
+  }
+  .tbl td{padding:10px; border-bottom:1px solid #1b2229; vertical-align:top}
+  .tbl tr:last-child td{border-bottom:none}
+  .tbl .num{font-variant-numeric:tabular-nums; white-space:nowrap}
+  .tbl code{font-size:12.5px}
+  code{
+    background:#1c232a; padding:1.5px 6px; border-radius:4px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:13px; color:#cfe6ff;
+  }
+  .up{color:var(--ok); font-weight:600}
+  .neutral{color:var(--fg3)}
+  .bad{color:var(--danger); font-weight:600}
+  .warnc{color:var(--warn); font-weight:600}
+  /* 版本卡 */
+  .rel{
+    background:var(--panel); border:1px solid var(--line);
+    border-radius:12px; padding:20px 22px; margin:16px 0;
+  }
+  .rel-top{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:6px}
+  .tag{
+    font-family:ui-monospace,monospace; font-weight:700; font-size:15px;
+    color:var(--acc); letter-spacing:.02em;
+  }
+  .tag.hot{color:var(--bg); background:var(--acc); padding:2px 9px; border-radius:5px}
+  .when{color:var(--fg3); font-size:12.5px}
+  .pkg{font-size:11.5px; color:var(--cyan); border:1px solid #24504c; background:#0f2220; padding:2px 8px; border-radius:5px}
+  .rel h4{font-size:14px; margin:16px 0 8px; color:var(--fg2); font-weight:600; letter-spacing:.02em}
+  .rel ul{margin:8px 0; padding-left:20px}
+  .rel li{margin:7px 0; color:#cbd5df}
+  .fixlist li::marker{color:var(--danger)}
+  .newlist li::marker{color:var(--acc2)}
+  /* 数据条 */
+  .stat-row{display:flex; flex-wrap:wrap; gap:12px; margin:18px 0}
+  .stat{
+    flex:1 1 200px; background:var(--panel2); border:1px solid var(--line);
+    border-radius:10px; padding:15px 17px;
+  }
+  .stat .k{font-size:11.5px; color:var(--fg3); letter-spacing:.05em}
+  .stat .v{font-size:23px; font-weight:700; color:var(--acc); margin:5px 0 2px; font-variant-numeric:tabular-nums}
+  .stat .d{font-size:12.5px; color:var(--fg2)}
+  /* 警示框 */
+  .alert{
+    border-left:3px solid var(--warn); background:#1f1a0d;
+    border-radius:0 10px 10px 0; padding:16px 20px; margin:20px 0;
+  }
+  .alert.danger{border-left-color:var(--danger); background:#1f1010}
+  .alert.ok{border-left-color:var(--ok); background:#0d1c13}
+  .alert .t{font-weight:700; color:var(--warn); font-size:14px; margin-bottom:6px}
+  .alert.danger .t{color:var(--danger)}
+  .alert.ok .t{color:var(--ok)}
+  .alert p{margin:7px 0}
+  .alert ul{margin:8px 0; padding-left:20px}
+  /* 步骤 */
+  .steps{counter-reset:s; list-style:none; padding:0; margin:18px 0}
+  .steps>li{
+    counter-increment:s; position:relative; padding-left:44px; margin:16px 0;
+  }
+  .steps>li::before{
+    content:counter(s); position:absolute; left:0; top:1px;
+    width:26px; height:26px; border-radius:50%; background:#1e2a12;
+    border:1px solid #3b5220; color:var(--acc); font-size:13px; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .steps .st{font-weight:600; color:#fff}
+  pre{
+    background:#0e1317; border:1px solid var(--line); border-radius:8px;
+    padding:13px 15px; overflow-x:auto; margin:10px 0; font-size:12.8px;
+    line-height:1.6; color:#b9d7ee;
+  }
+  pre code{background:none; padding:0; color:inherit; font-size:inherit}
+  .foot{margin-top:60px; padding-top:22px; border-top:1px solid var(--line); color:var(--fg3); font-size:12.5px}
+  .foot a{color:var(--blue); text-decoration:none}
+  .src{font-size:12px; color:var(--fg3)}
+  @media(max-width:640px){
+    .wrap{padding:28px 16px 60px}
+    h1{font-size:24px}
+    .tbl{font-size:12.5px}
+    .tbl th,.tbl td{padding:8px 6px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">Release Digest · 2026-11-30</div>
+  <h1>Vela 更新与修复内容报告<br><em>0.9.0 → 0.13.0</em></h1>
+  <p class="sub">覆盖 11 月 24 日以来发布的 6 个版本，逐条整理「修了什么」与「对本机的意义」。<br>
+  原文来自 zrprod9-cmyk/vela 的 GitHub Release，数据未做改写。</p>
+  <div class="meta">
+    <span class="chip">目标设备 <b>Odin2 Portal</b></span>
+    <span class="chip">SoC <b>SM8550 / 8 Gen 2</b></span>
+    <span class="chip">GPU <b>Adreno 740</b></span>
+    <span class="chip">NPU <b>Hexagon v73</b></span>
+    <span class="chip">当前 <b>Vela 0.9.0 + NPU 18</b></span>
+    <span class="chip">最新 <b>Vela 0.13.0 + NPU 23</b></span>
+  </div>
+</header>
+
+<section class="verdict">
+  <h3>一分钟结论</h3>
+  <ol>
+    <li><b>更新很激进，但方向对我们有利。</b>6 个版本集中在 11 月 25 日至 29 日四天内发布，主要围绕一件事：把 AMD 的 ML 帧生成（FSR 4.0.2 Frame Generation）搬到 Hexagon NPU 上跑。官方验证机 Retroid Pocket 6 与掌机是<b>同一颗芯片</b>（SM8550 / A740 / v73），所有帧率数字可以直接对号入座。</li>
+    <li><b>最有价值的一条修复发生在 0.10.0</b>：0.9.0 里 Vulkan 游戏的 FSR 4 <b>根本没跑在 NPU 上</b>（官方自我更正，之前公布的 46.2 fps 是错的），画面实际只有 SGSR 2 水平。有 Unity <code>-force-vulkan</code> 游戏的话，之前是白配。</li>
+    <li><b>性能跃升最大的是 0.10.2</b>：NPU 图集换成 One-View 结构后，同一颗 SM8550 上 Deep Rock Galactic 1080p 从 51.3 fps 涨到 70.4 fps（+37%），FSR 4 Fast 从 54.3 涨到 77.6 fps（+43%），功耗不变。</li>
+    <li><b class="bad">但不要直接升 NPU 包。</b>本机为了绕开 NPU 硬件缺陷，装的是 2 线程的测试守护进程 <code>fsr4npud-t8</code> 加 systemd drop-in 覆盖。package 23 会带来全新的守护进程和 5 类新图集，<b>升级会把这个修复顶掉</b>，而我们的故障类型官方至今没有正式修（详见第五节）。</li>
+  </ol>
+</section>
+
+<h2>一、版本时间线</h2>
+
+<p>掌机当前处于 <code>0.9.0</code> + NPU <code>package 18</code>（11 月 25 日装），之后官方连发 6 个版本。注意 <b>0.10.0 仍沿用 package 18</b>，也就是说它的修复只换插件、不动系统组件，是唯一一个可以零风险先升的版本。</p>
+
+<table class="tbl">
+  <thead>
+    <tr><th>版本</th><th>发布时间（本地）</th><th>NPU 包</th><th>核心内容</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>0.9.0</code> <span class="neutral">（当前）</span></td>
+      <td class="num">11-24 21:07</td><td class="num">18 · 61.1 MB</td>
+      <td>ANF 首次上 NPU；Vulkan 游戏开放 FSR 4 入口（<span class="bad">实际未生效</span>）</td>
+    </tr>
+    <tr>
+      <td><code>0.10.0</code></td>
+      <td class="num">11-25 11:42</td><td class="num">18 · 61.1 MB</td>
+      <td><b>Vulkan 下 FSR 4 真正上 NPU</b>；OptiScaler 升到上游；修 Proton 11 ARM64 的 DLSS 崩溃</td>
+    </tr>
+    <tr>
+      <td><code>0.10.1</code></td>
+      <td class="num">11-29 08:38</td><td class="num">19 · 78.9 MB</td>
+      <td>省电守护进程（HTP 可休眠、电压下限降到 svs）；修面板假状态</td>
+    </tr>
+    <tr>
+      <td><code>0.10.2</code></td>
+      <td class="num">11-29 10:21</td><td class="num">20 · 74.2 MB</td>
+      <td><b>One-View 图集</b>，NPU 提速 13～42%，游戏内 +37～43% FPS</td>
+    </tr>
+    <tr>
+      <td><code>0.11.0</code></td>
+      <td class="num">11-29 16:14</td><td class="num">21 · 96.3 MB</td>
+      <td><b>FSR 4.0.2 ML 帧生成 2×</b> 上线；通用 NPU 超分（无 DLSS/FSR 的游戏也能用）</td>
+    </tr>
+    <tr>
+      <td><code>0.12.0</code></td>
+      <td class="num">11-29 18:35</td><td class="num">22 · 116.8 MB</td>
+      <td><b>融合式 NPU 帧生成</b>，彻底干掉 4 核 CPU 桥接（8～15 ms → 0）</td>
+    </tr>
+    <tr>
+      <td><code>0.13.0</code> <span class="warnc">（最新）</span></td>
+      <td class="num">11-29 20:44</td><td class="num">23 · 118.4 MB</td>
+      <td><b>3× 帧生成</b>；帧生成延迟再砍一半；修 RE4 与 v73 未对齐 DMA 缺陷</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>二、修复清单（重点）</h2>
+
+<p>下面这张表把 6 个版本里所有 <b>Fixed</b> 项抽出来，按对本机的相关性排序。「本机」一列是我根据 Odin2 Portal 的实际情况标的。</p>
+
+<table class="tbl">
+  <thead>
+    <tr><th>版本</th><th>修了什么</th><th>修复前的实际症状</th><th>对本机</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>0.10.0</code></td>
+      <td><b>Vulkan 游戏的 FSR 4 真正跑上 NPU</b></td>
+      <td>0.9.0 里 NPU 全程空转，画面质量仅相当于 SGSR 2。官方原话：<i>「our earlier 46.2 fps on the NPU was wrong」</i></td>
+      <td class="up">直接相关<br><span class="src">Unity <code>-force-vulkan</code> 游戏</span></td>
+    </tr>
+    <tr>
+      <td><code>0.10.0</code></td>
+      <td>Proton 11 ARM64 下带 DLSS 的游戏启动即崩</td>
+      <td>Wine 在检查 DLSS 库签名时踩栈（Manor Lords 更新 OptiScaler 后必崩），并产生 crash dump</td>
+      <td class="up">条件相关<br><span class="src">有 DLSS 游戏才遇得到</span></td>
+    </tr>
+    <tr>
+      <td><code>0.10.1</code></td>
+      <td>NPU 服务 <code>failed</code> 时面板仍显示绿色「on the NPU」</td>
+      <td>状态是假的，会误判成「NPU 在跑」。本机 11-25 自检失败时正是这种误导场景</td>
+      <td class="up">直接相关</td>
+    </tr>
+    <tr>
+      <td><code>0.10.1</code></td>
+      <td>8 Gen 3 上 ANF 打不开</td>
+      <td><code>_apply_model_opts</code> 没把 NPU 状态传进模型选择，5 类图全通过也点不亮</td>
+      <td class="neutral">不适用<br><span class="src">本机是 8 Gen 2</span></td>
+    </tr>
+    <tr>
+      <td><code>0.10.1</code></td>
+      <td>游戏兼容表 <code>dxgi_quirks</code> 重新生成</td>
+      <td>从 148 个 exe 扩到 158 个 exe / 67 条规则（跟上游 OptiScaler <code>6de775c5</code>）</td>
+      <td class="up">轻微受益</td>
+    </tr>
+    <tr>
+      <td><code>0.11.0</code></td>
+      <td>SM8550 HTP v73 上 <code>mlfi_s3</code> 的点阵伪影</td>
+      <td>帧生成画面出现规则点阵（VTCM 配置错：v73 用 6 MB、low4 用 4 MB）。修后 129,600 像素 0 错</td>
+      <td class="up">直接相关<br><span class="src">同芯片同 HTP 版本</span></td>
+    </tr>
+    <tr>
+      <td><code>0.11.0</code></td>
+      <td>故障 VTCM 单元的 SM8550：24 个 <code>low4/*.bin</code> 头部从 4 MB 改 8 MB</td>
+      <td>部分单元 VTCM 只有 4 MB 可用，小图也会算错（issue #2）</td>
+      <td class="warnc">对我们无效<br><span class="src">本机不是这个故障类型</span></td>
+    </tr>
+    <tr>
+      <td><code>0.11.0</code></td>
+      <td>DittoSR 面板误报「did not start」</td>
+      <td>OptiScaler 日志解析（<code>sgsr3.py</code>）没识别 <code>model dittosr</code> 行</td>
+      <td class="neutral">显示层面</td>
+    </tr>
+    <tr>
+      <td><code>0.12.0</code></td>
+      <td>SM8750 / SM8850 的 <code>vela-npu-chip.conf</code> bind-mount 缺失</td>
+      <td>8 Elite 系列上 <code>sesr_xl_540.bin</code> 等三张图挂不进容器</td>
+      <td class="neutral">不适用<br><span class="src">非 SM8550</span></td>
+    </tr>
+    <tr>
+      <td><code>0.13.0</code></td>
+      <td><b>RE4 / DRS 下的帧生成失效（<code>gm=0</code>）</b></td>
+      <td>跳过 <code>Fsr4Warm</code> 预热元数据污染、改用全局原子序号、帧生成环从固定的 426×240 动态重分配到 640×360</td>
+      <td class="up">直接相关<br><span class="src">41.4 → 54.1+ 显示帧率</span></td>
+    </tr>
+    <tr>
+      <td><code>0.13.0</code></td>
+      <td><b>SM8550 HTP v73 的 <code>C_in=3</code> 未对齐 DMA striping 缺陷</b></td>
+      <td>通用 NPU 超分在这颗芯片上结果全错（6,220,800 字节里全部不一致），修后 0 字节差异、20/20 通过</td>
+      <td class="up">直接相关<br><span class="src">通用超分能不能用</span></td>
+    </tr>
+    <tr>
+      <td><code>0.13.0</code></td>
+      <td>没有内置超分的游戏被误报「Vela does not work here」</td>
+      <td>其实是能用的（走通用 NPU 超分），旧提示直接劝退</td>
+      <td class="up">直接相关<br><span class="src">配游戏时避免误判</span></td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="alert">
+  <div class="t">最容易被忽略的一条</div>
+  <p>0.10.0 那条「Vulkan FSR 4 真正上 NPU」不是性能优化，而是<b>功能从假变真</b>。如果之前给某个 Unity 游戏加了 <code>-force-vulkan</code> 并选了 FSR 4，那在 0.9.0 上只是画面被 SGSR 2 级别的东西凑合着放大，NPU 一点没干活 —— 用户看到的「配了但感觉没变好」正是这个原因。</p>
+</div>
+
+<h2>三、新增能力（顺带）</h2>
+
+<div class="rel">
+  <div class="rel-top"><span class="tag">0.10.2</span><span class="pkg">package 20</span><span class="when">One-View 图集</span></div>
+  <ul class="newlist">
+    <li>17 种分辨率的 FSR 4 图全部从 2-view 换成 <b>One-View</b>，共 68 个 context binary，全部 <code>0 B</code> VTCM 溢出。</li>
+    <li>HTP 执行时间全面下降 <b>13.4% ～ 41.6%</b>（1080p 主图 8.64 → 6.60 ms；360p 小图 3.64 → 2.48 ms）。</li>
+    <li>镜像反而小了 5 MB（77.8 MB），且可字节级重现（<code>REPRO20 IDENTICAL</code>）。</li>
+  </ul>
+</div>
+
+<div class="rel">
+  <div class="rel-top"><span class="tag">0.11.0</span><span class="pkg">package 21</span><span class="when">帧生成 + 通用超分</span></div>
+  <ul class="newlist">
+    <li><b>AMD FSR 4.0.2 ML 帧生成（2×）搬到 Hexagon NPU</b>：<code>mlfi_s1</code> 双向光流 + <code>mlfi_s3</code> 五路遮挡融合，从 FidelityFX SDK v2.4.0 提取，W8A16 量化。</li>
+    <li>有超分器时走<b>捷径</b>：由超分器把逐帧运动矢量、深度、镜头切换标志直接隧道过来，<b>跳过 Stage 1</b>（省 10.5 ms NPU 时间），只跑 Stage 3（约 6.1～6.5 ms）。</li>
+    <li>游戏中<b>实时开关</b>帧生成，不用重启游戏；关闭时立刻释放 NPU 功耗。</li>
+    <li><b>通用 NPU 超分</b>：给没有 DLSS / FSR / XeSS 的游戏用（QuickSRNet / SESR-XL，BSD-3-Clause）。三档预设：质量 1.5×（720p→1080p，11.0 ms）、超高质量 2×（540p→1080p，6.23 ms）、性能 2×（540p→1080p，2.2 ms）。</li>
+  </ul>
+</div>
+
+<div class="rel">
+  <div class="rel-top"><span class="tag">0.12.0</span><span class="pkg">package 22</span><span class="when">干掉 CPU 桥接</span></div>
+  <ul class="newlist">
+    <li><b>融合式 NPU 帧生成</b>（<code>mlfi_fused.bin</code>）：把 <code>mlfi_s1</code> + 原生 HTP GridSample 双线性 warp + <code>mlfi_s3</code> 串成<b>一张 NPU 图</b>，彻底取消 4 核 CPU NEON 桥接。</li>
+    <li>在菜单或没有 GameMV 的游戏里，<b>CPU 占用从 8.3～14.8 ms 直接变 0</b>。</li>
+    <li>GameMV 的 splatting 改用 64 位 <code>atomicMax</code>，并零拷贝持有真实帧 —— 1080p HDR10 帧生成 GPU 成本从 2.15～2.35 ms 降到 <b>1.76～1.83 ms</b>。</li>
+    <li>守护进程 <code>fsr4npud</code> 引入 <b>Auto-Eco</b>：多客户端时在 <code>turbo_plus ↔ turbo ↔ nom_plus</code> 之间 1 ms 内切换，并给出准确电池瓦数。</li>
+  </ul>
+</div>
+
+<div class="rel">
+  <div class="rel-top"><span class="tag hot">0.13.0</span><span class="pkg">package 23</span><span class="when">3× 帧生成</span></div>
+  <ul class="newlist">
+    <li><b>3× 多帧生成</b>，在面板里 <code>2×（60–120 Hz）</code> / <code>3×（120 Hz）</code> 实时切换，零重启。参数化 warp（t = 1/3、2/3）+ 8 张交换链图 + 2 项无阻塞配速线程。</li>
+    <li>新模型 <code>mlfi_s3_320</code>（320×180 W8A16，0 B VTCM 溢出）：<b>1.78 ms</b> p50，对比 0.12 的 5.90 ms，<b>快 3.31 倍</b>。Auto-Eco 把 NPU 降到最低电压轨 <code>svs 0x40</code> 时仍有 2.82 ms。</li>
+    <li>FSR 4 Fast 的两个新内核：<code>u15c_v2</code> 让 1.5× 放大从 1.025 → 0.500 ms（<b>2.05 倍</b>），<code>k2lu_v3</code> 再省 9.7%，<b>FSR 4 Fast GPU 总成本 2.262 → 1.672 ms（−26.1%）</b>。</li>
+    <li>通用 NPU 超分 v2：NPU 时间从 11.03 → <b>3.30 ms（3.34 倍）</b>，同时修掉 v73 的 DMA 对齐缺陷。</li>
+    <li>面板对没有内置超分的游戏改为诚实的「Universal NPU Ready」绿色卡片。</li>
+  </ul>
+</div>
+
+<h2>四、本机能拿到多少</h2>
+
+<p>下面全部是官方在 <b>Retroid Pocket 6（SM8550 / Adreno 740 / Hexagon v73，Mesa 26.2.6）</b> 上的实测。这颗芯片与 Odin2 Portal 完全一致，NPU 图集走同一个 <code>v73</code> 路径，所以数字可以直接参考 —— 唯一差别是我们的 NPU 有硬件缺陷，得靠 2 线程绕。</p>
+
+<div class="stat-row">
+  <div class="stat">
+    <div class="k">DRG 1080p · FSR 4</div>
+    <div class="v">51.3 → 70.4</div>
+    <div class="d">帧率（fps），+37.2%<br>1% low 36.0 → 45.2</div>
+  </div>
+  <div class="stat">
+    <div class="k">DRG 1080p · FSR 4 Fast</div>
+    <div class="v">54.3 → 77.6</div>
+    <div class="d">帧率（fps），+42.9%<br>p99 25.98 → 17.06 ms</div>
+  </div>
+  <div class="stat">
+    <div class="k">帧生成 · 2× → 3×</div>
+    <div class="v">36 → 108</div>
+    <div class="d">显示帧率（Bright Memory 1080p HDR10）<br>两张生成帧仅 0.91 ms GPU</div>
+  </div>
+</div>
+
+<table class="tbl">
+  <thead>
+    <tr><th>项目</th><th>升级前</th><th>升级后</th><th>变化</th><th>出处</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>FSR 4 · 1080p HTP 单帧</td><td class="num">13.62 ms</td><td class="num">9.00 ms</td><td class="up">−33.9%</td><td class="src">0.10.2</td></tr>
+    <tr><td>FSR 4 Fast · GPU 总成本</td><td class="num">2.262 ms</td><td class="num">1.672 ms</td><td class="up">−26.1%</td><td class="src">0.13.0</td></tr>
+    <tr><td>帧生成 · 单帧 NPU（1080p）</td><td class="num">5.90 ms</td><td class="num">1.78 ms</td><td class="up">快 3.31 倍</td><td class="src">0.13.0</td></tr>
+    <tr><td>帧生成 · CPU 桥接</td><td class="num">8.3–14.8 ms</td><td class="num">0.00 ms</td><td class="up">归零</td><td class="src">0.12.0</td></tr>
+    <tr><td>通用 NPU 超分 · NPU 时间</td><td class="num">11.03 ms</td><td class="num">3.30 ms</td><td class="up">快 3.34 倍</td><td class="src">0.13.0</td></tr>
+    <tr><td>Manor Lords 720p · 帧生成 2×</td><td class="num">23.7 fps</td><td class="num">45.7 fps</td><td class="up">×1.93</td><td class="src">0.11.0</td></tr>
+    <tr><td>RE4 · 帧生成 + DRS 修复</td><td class="num">41.4 fps</td><td class="num">54.1+ fps</td><td class="up">+31%</td><td class="src">0.13.0</td></tr>
+    <tr><td>NPU 待机功耗（省电守护进程）</td><td class="num">—</td><td class="num">−0.14～0.25 W</td><td class="up">更低更凉</td><td class="src">0.10.1</td></tr>
+  </tbody>
+</table>
+
+<h2>五、必须先看：本机的 2 线程修复会被顶掉</h2>
+
+<div class="alert danger">
+  <div class="t">这是整份报告里唯一需要决策的地方</div>
+  <p>11 月 25 日的诊断证明：本机 Odin2 Portal 的 NPU 缺陷是 <b>HVX 向量线程并发</b> 导致的 —— 1 线程和 2 线程时 17 张 FSR 4 图<b>全部正确</b>，3、4 线程时只有卷积正确、查表和 FSR 4 图全错。当时用测试版守护进程 <code>fsr4npud-t8</code> 加 <code>FSR4NPUD_HVX_THREADS=2</code>，做到了 <b>22/22 图全对</b>。</p>
+</div>
+
+<p>这套修复的落点是 <code>/etc/systemd/system/vela-npu.service.d/zz-vela-npu-thread2.conf</code>，它做了两件事：<b>清空并覆盖 ExecStart</b> 指向 <code>/var/lib/vela-npu-fix/fsr4npud-t8</code>，以及注入 2 线程环境变量。</p>
+
+<p>而 package 19～23 一路换了四个版本的守护进程，新增了 <code>mlfi_s1</code> / <code>mlfi_s3</code> / <code>mlfi_s3_320</code> / <code>qsr_*</code> / <code>sesr_xl_540</code> 等一大批<b>老 t8 不可能认识的图</b>，还引入了 <code>--power-preset</code>、<code>npu-power.ini</code>、<code>CPUAffinity=4 5</code> 等新参数。所以：</p>
+
+<table class="tbl">
+  <thead><tr><th>场景</th><th>结果</th></tr></thead>
+  <tbody>
+    <tr><td><b>保留 drop-in</b>（继续用 t8）</td><td class="bad">FSR 4 老图可能还能跑，但 3× 帧生成、通用 NPU 超分<b>全部不可用</b>（图不认识）。等于白升。</td></tr>
+    <tr><td><b>删掉 drop-in</b>（用官方新守护进程）</td><td class="bad">自检大概率仍然失败 → NPU 被关 → FSR 4 退回 GPU → 性能掉一大截。</td></tr>
+    <tr><td><b>给新守护进程也设 2 线程</b></td><td class="warnc">理论上最优，但<b>需要先确认新 <code>fsr4npud</code> 支持 <code>FSR4NPUD_HVX_THREADS</code></b>。旧版二进制里这个字符串出现 0 次。</td></tr>
+  </tbody>
+</table>
+
+<h3>官方对这类缺陷的最新态度</h3>
+
+<p>issue #2 在 11 月 28 日有一条结论，针对的正是 <b>AYN Odin 2 Portal</b>（另一位用户 <code>node0112</code> 的机器）：</p>
+
+<blockquote style="margin:14px 0;padding:12px 18px;border-left:2px solid #3a4550;color:#a9b6c3;font-size:14px">
+「向量单元（<code>mu</code>/<code>ad</code>，43–44 字节）和张量单元（<code>k3</code>–<code>k3d</code>，4–139 字节）都在 channel 19 / lane 83 上<b>确定性出错</b>，只有 0→1 的位翻转……属于<b>受影响的 QCS8550 单元上同一类固定 lane 硬件缺陷，软件无法可靠绕过</b>，所以 Vela 让 FSR 4 继续跑 GPU。」
+</blockquote>
+
+<p>注意这里说的是<b>另一台</b> Odin2 Portal，它的表征是固定 lane 出错（与线程数无关）。我们这台是<b>第三种</b>：线程数相关、2 线程即全对。官方目前没有把「可设置 HVX 线程数」做进正式守护进程 —— 从 0.10.1 到 0.13.0 的 release notes 里，关于 issue #2 只做了 <code>low4</code> 的 VTCM 4→8 MB 补丁，那是针对 VTCM 容量不足的另一类故障，<b>对我们无效</b>。</p>
+
+<h2>六、建议的升级路线</h2>
+
+<p>结论：<b>插件先升，NPU 包分三步验证着升，随时可退</b>。理由是插件是纯 Python，出问题换回 zip 就行；NPU 包动的是系统 sysext 和守护进程，风险高但收益也最大（帧生成 3× 全在这里面）。</p>
+
+<ol class="steps">
+  <li>
+    <span class="st">先只升插件到 0.13.0（零风险）</span>
+    <p>Decky 里装 <code>vela-0.13.0.zip</code>，或面板里 Updates → Check now。这一步不动 NPU 服务，现有 2 线程修复保持原样。能立刻拿到的：FSR 4 Fast 的 <code>u15c_v2</code> / <code>k2lu_v3</code> 内核（GPU 路径，−26%）、更全的游戏兼容表、诚实的面板提示。</p>
+  </li>
+  <li>
+    <span class="st">升级前先验一件事：新守护进程认不认线程数变量</span>
+    <p>在掌机上把 package 23 里的守护进程单独取出来查字符串。这一步决定后面走哪条路：</p>
+    <pre><code># 下载 package 23 后先解开，或直接从 install 脚本落地的目录查
+strings /usr/lib64/vela-npu/fsr4npud | grep -c FSR4NPUD_HVX_THREADS
+# 输出 0  → 新版仍不支持，2 线程修复只能靠 t8，帧生成用不了
+# 输出 ≥1 → 太好了，可以直接用官方守护进程 + 2 线程</code></pre>
+  </li>
+  <li>
+    <span class="st">备份现有修复与 NPU 包</span>
+    <pre><code>sudo cp /etc/systemd/system/vela-npu.service.d/zz-vela-npu-thread2.conf \
+        /var/lib/vela-npu-fix/zz-vela-npu-thread2.conf.bak
+sudo systemd-sysext status          # 记下当前合并的是哪个包
+sha256sum /var/lib/vela-npu-fix/fsr4npud-t8</code></pre>
+  </li>
+  <li>
+    <span class="st">装 package 23，先别急着删 drop-in</span>
+    <p>桌面模式、关掉游戏，跑官方脚本。装完立刻看自检结果：</p>
+    <pre><code>curl -fsSL https://github.com/zrprod9-cmyk/vela/releases/download/v0.13.0/install-vela-npu.sh | sudo sh
+sudo systemctl status vela-npu.service --no-pager
+sudo journalctl -u vela-npu -n 60 --no-pager | grep -E "SELF-CHECK|graph set|exit"</code></pre>
+    <p>注意：因为有 drop-in 覆盖 ExecStart，装完实际跑的<b>还是 t8</b>，自检结果反映不出新守护进程的真实能力。所以这一步要临时把 drop-in 挪走再测一次，测完决定去留。</p>
+  </li>
+  <li>
+    <span class="st">三选一定终局</span>
+    <p><b>① 新守护进程 22/23 张图全对</b> → 删 drop-in，从此用官方路径，帧生成 3× 和通用超分全部解锁（最理想）。<br>
+    <b>② 新守护进程仍错，但支持线程数变量</b> → 改 drop-in：只保留 <code>Environment=FSR4NPUD_HVX_THREADS=2</code>，删掉 ExecStart 覆盖，让官方守护进程 + 2 线程跑。<br>
+    <b>③ 两条都不行</b> → 恢复老 drop-in 指向 t8，NPU 保 FSR 4（老图），放弃帧生成与通用超分，等官方正式支持。</p>
+  </li>
+  <li>
+    <span class="st">顺手推动官方</span>
+    <p>把 11 月 25 日的 test8 报告（<code>~/vela-npu-rp6-test8.txt</code>，56 KB，证明 1/2 线程全对）贴到 issue #2。官方目前认为是「软件无法绕过的固定 lane 缺陷」，但我们这台的反例说明<b>至少有一部分单元是可通过线程数规避的</b>，把这个证据给出去，正式守护进程加个线程数参数的概率会高很多。</p>
+  </li>
+</ol>
+
+<div class="alert ok">
+  <div class="t">回滚一直是可行的</div>
+  <p>删掉 <code>zz-vela-npu-thread2.conf</code> + <code>daemon-reload</code> + <code>restart</code> 就能回到官方路径；原守护进程在 <code>/var/lib/vela-npu-fix/fsr4npud.orig</code>，t8 在 <code>/var/lib/vela-npu-fix/fsr4npud-t8</code>。drop-in 指向 <code>/var/lib/</code>，所以重装 sysext 不会动到它 —— 这也是当时特意这么设计的原因。</p>
+</div>
+
+<h2>七、仍然存在的问题</h2>
+
+<p>这些是 0.13.0 的 release notes 里<b>明确承认还没解决</b>的，升级前心里有数：</p>
+
+<ul>
+  <li><b>部分 SM8550 单元的 NPU 硬缺陷没有软件解法</b>（issue #2）。官方立场是「保持 FSR 4 跑 GPU」。我们这台属于可通过 2 线程规避的少数情况。</li>
+  <li><b>原生 Vulkan 游戏里的 FSR 3 和 DittoSR 起不来</b>，Vela 退回 SGSR 2。仅 Vulkan，D3D 游戏不受影响。</li>
+  <li><b>没有深度缓冲的场景仍走 FSR 1</b>（不是神经网络超分）。</li>
+  <li><b>8 Elite 上 FSR 4 Fast 会出现黑方块</b>（8 Gen 2 没见过）。本机不受影响。</li>
+  <li><b>通过 <code>Engine.ini</code> 走 DX12 的路径只有单元测试覆盖</b>，作者手上没有对应启动器的 UE 游戏可实测。</li>
+  <li><b>Vela 对原生 Vulkan 游戏伪装成 NVIDIA 显卡</b>以便游戏给出 DLSS 选项。只在一款游戏（Haste）端到端验证过，个别游戏可能异常。</li>
+</ul>
+
+<h2>八、体积与传输提醒</h2>
+
+<table class="tbl">
+  <thead><tr><th>文件</th><th>大小</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td><code>vela-0.13.0.zip</code></td><td class="num">21,277,873 B（20.3 MB）</td><td class="warnc">超 20 MB，不进云备份，需在掌机上直接下载</td></tr>
+    <tr><td><code>vela-npu-sysext-23.raw</code></td><td class="num">124,166,144 B（118.4 MB）</td><td class="warnc">远超 20 MB，只能由掌机侧 curl 或经 SSD 中转</td></tr>
+    <tr><td><code>install-vela-npu.sh</code></td><td class="num">18,112 B</td><td>纯脚本，可随报告一并备份</td></tr>
+  </tbody>
+</table>
+
+<p>掌机到 GitHub 的直连不稳（11 月 30 日实测 6 次里 2 次成功、TLS 常见 <code>unexpected eof</code>），<code>ghproxy.net</code> 此前可用。118 MB 的镜像建议在掌机侧用 <code>curl -C -</code> 断点续传，不要经本机 scp 转一道。</p>
+
+<div class="foot">
+  <p><b>数据来源</b>：zrprod9-cmyk/vela 的 GitHub Release（v0.9.0 / v0.10.0 / v0.10.1 / v0.10.2 / v0.11.0 / v0.12.0 / v0.13.0）与 issue #2 的公开讨论，抓取时间 2026-11-30 17:44。<br>
+  性能数字均为官方在 Retroid Pocket 6（SM8550）上的实测值，未在本机复测。<br>
+  生成于 2026-11-30 · 针对 Odin2 Portal（SM8550 / A740 / Hexagon v73）</p>
+</div>
+
+</div>
+</body>
+</html>

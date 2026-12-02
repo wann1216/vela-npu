@@ -1,0 +1,606 @@
+--- a/upscale/dist/index.js
++++ b/upscale/dist/index.js
+@@ -132,214 +132,208 @@
+ var not_supported = "Vela does not work here";
+ var steam_fsr1 = "Steam's own FSR 1 is there: Quick Access → Performance → Scaling Filter. It works when the game's resolution is below 1080p";
+ var en = {
+-	"model.note.fsr4": "AMD neural network · best image",
+-	"model.note.fsr4fast": "AMD neural network · twice as fast",
+-	"model.note.anf": "Adreno Neural Fusion (Qualcomm) on the NPU · between SGSR 2 and FSR 4",
+-	"model.note.fsr3": "No neural network",
+-	"model.note.dittosr": "No neural network · sharp, as fast as SGSR 2",
+-	"model.note.sgsr2": "The lightest",
+-	"model.note.off": "Without Vela · as Steam runs it",
+-	off_title: off_title,
+-	not_in_build: not_in_build,
+-	"model.why.chip_no_fsr4": "FSR 4 needs the Snapdragon 8 Gen 2 or newer NPU; use FSR 3, DittoSR or SGSR 2",
+-	other_upscaler: other_upscaler,
+-	game_fsr2: game_fsr2,
+-	not_supported: not_supported,
+-	steam_fsr1: steam_fsr1,
+-	"t.loading": "Loading…",
+-	"t.noGame": "Open a game's page in the library or start a game. Vela is switched on for each game separately.",
+-	"t.sectionModel": "Model",
+-	"t.sectionPicture": "Picture",
+-	"pic.auto": "Auto",
+-	"pic.sharp": "Sharp UI",
+-	"pic.fps": "More FPS",
+-	"pic.balanced": "Balanced",
+-	"pic.auto.note": "The layer picks the mode for this game",
+-	"pic.sharp.note": "UI and effects at {o}: sharpest, slower",
+-	"pic.balanced.note": "Effects at the window size, UI at {o}: crisp text, more FPS",
+-	"pic.fps.note": "Everything through FSR 4: most FPS, small text may blur",
+-	"pic.restart": "Auto takes effect when the game starts again",
+-	"t.pickHint": "Pick a model — Vela sets up the rest.",
+-	"t.busy": "Applying…",
+-	"speed.fsr4": "More FPS or a sharper picture — the DLSS / FSR mode in the game's settings",
+-	"speed.sgsr2": "More FPS or a sharper picture — the DLSS / FSR mode in the game's settings",
+-	"speed.static": "More FPS or a sharper picture — the FSR 2 mode in the game's settings",
+-	"reason.anticheat": "the game uses anti-cheat, which blocks Vela's files",
+-	"reason.not_installed": "the game is not installed",
+-	"reason.non_steam": "Vela cannot find this non-Steam game's folder: in the shortcut's Properties, point Target at the game's own exe and Start In at its folder",
+-	"reason.opengl": "the game uses OpenGL; DirectX 11 or 12 is needed",
+-	"reason.vulkan_native": "the game uses Vulkan; DirectX 11 or 12 is needed",
+-	"reason.no_inputs": "the game has no DLSS, FSR or XeSS — nothing to replace",
+-	"reason.start_once": "Vela has not seen this shortcut's game run yet: start the game from Steam, then open Vela while it runs",
+-	"reason.launcher": "this shortcut opens a launcher, not one game: use the game's own shortcut",
+-	"reason.x86": "a 32-bit game; Vela needs a 64-bit game",
+-	"learned.folder": "Game folder: {folder}",
+-	"learned.confirm": "Vela found this folder while the game ran. Pick a model only if this is the game.",
+-	"learned.launcherOpen": "The launcher was already open, so Vela's settings did not reach this run. Close the launcher and start the game from Steam.",
+-	"reason.no_exe": "a Linux game; a Windows game is needed",
+-	"reason.godot": "a Godot game: its FSR 2 is built into the engine, Vela cannot replace it",
+-	"menu.fsr": "choose {fsr}",
+-	"menu.fsr_dlss": "choose {fsr} or DLSS",
+-	"menu.dlss": "choose DLSS",
+-	"menu.dlss_xess": "choose DLSS or XeSS",
+-	"menu.xess": "choose XeSS (or FSR, if there is one)",
+-	"menu.any": "choose DLSS or FSR — whichever the menu has",
+-	"hint.restart_window": "Restart the game — the window becomes 1920×1080",
+-	"hint.dx12_choice": "At launch, choose the DX12 option",
+-	"hint.npu_missing_layer": "This Vela build has no NPU layer",
+-	"hint.npu_install": "For FSR 4 on the NPU install «Vela NPU» (once, needs your sudo password): Desktop mode → Konsole → {cmd}",
+-	"hint.npu_update_up": "For 3× smaller render update «Vela NPU» (package 19): Desktop mode → Konsole → {cmd}",
+-	"hint.npu_update_sizes": "This game's resolution needs a newer «Vela NPU». Update it (package 19): Desktop mode → Konsole → {cmd}",
+-	"hint.npu_qnn": "«Vela NPU» is installed incompletely (no Qualcomm QNN libraries): run the installer again (needs your sudo password): {cmd}",
+-	"hint.npu_service": "The NPU service is not running — restart the console",
+-	"hint.npu_failed": "The NPU service failed — restart the console. If that does not help, install «Vela NPU» again: {cmd}",
+-	"hint.npu_unknown": "The NPU service is not answering and Vela cannot read its state — restart the console. If that does not help, install «Vela NPU» again: {cmd}",
+-	"hint.game_res": "The game outputs {got} — set {res} in its settings",
+-	"hint.chip_v79": "Snapdragon 8 Elite: FSR 4 on the GPU only (no NPU graphs for v79), FSR 4 Fast is not available",
+-	"hint.chip_other": "Chip {chip}: FSR 4 needs the Snapdragon 8 Gen 2 or newer NPU; use FSR 3, DittoSR or SGSR 2",
+-	"hint.chip_unknown": "unknown chip",
+-	"st.off": "Off",
+-	"st.onIdle": "On · {m}",
+-	"st.onIdleSub": "takes effect when the game starts",
+-	"st.nextStart": "Restart the game to apply Vela",
+-	"st.nextStartSub": "Vela was turned on while the game was already running. Close and relaunch the game once — after that, models switch live.",
+-	"st.filesChanged": "The game's files changed",
+-	"st.filesChangedSub": "choose «Off», then the model again",
+-	"st.notConnected": "Vela did not connect to the game. Restart the game",
+-	"st.launchWrapped": "This game's launch options are not compatible with Vela",
+-	"st.works": "Works",
+-	"st.onNpu": "on the NPU",
+-	"st.onGpu": "on the GPU",
+-	"st.waiting": "{m} · waiting for the first frame",
+-	"st.waitingSub": "Normal in the game's menu. If the game is already running — {what}",
+-	"st.waitingFsr2": "turn on FSR 2 in the graphics settings",
+-	"st.waitingMenu": "in the graphics settings {hint}",
+-	"st.switching": "{from} → {to}, switches in a few seconds",
+-	"st.failed": "{want} did not start — {runs} runs instead",
+-	"st.notOffered": "The model «{key}» is gone — {runs} runs. Pick a model",
+-	"st.fsr3FailedSub": "no amd_fidelityfx_dx12.dll in the game folder, or FFX refused",
+-	"st.dittosrFailedSub": "DittoSR's DLL did not load, or it refused this game",
+-	"st.layer": "The Vela Any layer was removed from Vela",
+-	"st.layerOff": "turning the layer off…",
+-	"st.layerRunning": "close the game — Vela turns the layer off",
+-	"npu_reason.nolayer": "the Vela NPU layer is not in the game — restart the game",
+-	"npu_reason.nodaemon": "the Vela NPU service does not answer",
+-	"npu_reason.size": "the NPU cannot do this frame size",
+-	"npu_reason.busy": "the NPU is busy",
+-	"npu_reason.timeout": "the NPU did not answer in time",
+-	"npu_reason.other": "NPU error ({r})",
+-	"rp.button": "Report a problem",
+-	"rp.title": "Report to the developers",
+-	"rp.reason.crash": "The game crashed",
+-	"rp.reason.fsr": "FSR does not work",
+-	"rp.reason.image": "Bad image",
+-	"rp.reason.slow": "Slow",
+-	"rp.reason.other": "Other",
+-	"rp.textLabel": "What happened (optional)",
+-	"rp.collect": "Collect the report",
+-	"rp.collecting": "Collecting…",
+-	"rp.files": "The report has {n} files, {kb} KB (names, paths, Steam IDs, IPs removed):",
+-	"rp.send": "Send",
+-	"rp.sending": "Sending…",
+-	"rp.cancel": "Cancel",
+-	"rp.sent": "Report sent: {id}. Quote this number when you write to us.",
+-	"rp.notConfigured": "Sending reports is not set up yet. The report is saved: {path}",
+-	"rp.rateLimited": "At most 3 reports an hour — try again in {min} min. The report is saved.",
+-	"rp.failed": "Not sent ({why}). The report is saved — you can send it again.",
+-	"rp.retry": "Send again",
+-	"rp.askTitle": "The game closed with a problem",
+-	"rp.ask": "Send a report to the developers?",
+-	"rp.askYes": "Yes, show the report",
+-	"rp.askNo": "No",
+-	"rp.askNever": "Don't ask again",
+-	"rp.toast": "The game closed with a problem. Open Vela to send a report.",
+-	"rp.why.gpu_hang": "the GPU hung",
+-	"rp.why.gpu_faults": "GPU faults",
+-	"rp.why.fsr4_fallback": "FSR 4 did not start",
+-	"rp.why.sgsr2_instead": "SGSR 2 ran instead of FSR 4",
+-	"rp.why.fsr3_fallback": "FSR 3 did not start",
+-	"rp.why.dittosr_fallback": "DittoSR did not start",
+-	"rp.why.npu_fallback": "the NPU did not work",
+-	"rp.why.npu_fallbacks": "the NPU skipped frames",
+-	"rp.why.npu_errors": "NPU errors",
+-	"rp.why.short_run": "the game closed in the first minutes",
+-	"rp.why.safe_off": "FSR 4 turned itself off",
+-	"up.available": "Vela {v} is available",
+-	"up.update": "Update",
+-	"up.preparing": "Checking the download…",
+-	"up.confirm": "Confirm the update in Decky's window. Vela reloads after it.",
+-	"up.title": "Updates",
+-	"up.auto": "Check for updates",
+-	"up.autoDesc": "Once a day Vela asks GitHub for the newest version number; only that is fetched, nothing about you is sent.",
+-	"up.checkNow": "Check now",
+-	"up.checking": "Checking…",
+-	"up.latest": "You have the latest version ({v})",
+-	"up.err.network": "Could not reach GitHub",
+-	"up.err.github": "GitHub did not answer (error {code}); try again later",
+-	"up.err.bad_answer": "GitHub sent an answer Vela could not read",
+-	"up.err.no_zip": "The new release has no Vela zip yet",
+-	"up.err.no_checksum": "The new release has no checksum file, so Vela will not install it",
+-	"up.err.hash_mismatch": "The download does not match its checksum; nothing was installed",
+-	"up.err.bad_zip": "The download is not a Vela plugin; nothing was installed",
+-	"up.err.not_newer": "There is no newer version",
+-	"up.err.no_decky": "Decky could not start the install",
+-	"up.err.other": "The update check failed: {why}",
+-	"hint.dx11_run": "Vela's upscaler did not start in DirectX 11. Try another model, or try DirectX 12 in the game's graphics settings, then restart it",
+-	"hint.out_format": "FSR 4 cannot write this game's image format: pick FSR 3 or SGSR 2",
+-	"st.dx11": "The game ran in DirectX 11 and Vela's upscaler did not start.",
+-	"sharp.label": "Sharpening",
+-	"sharp.off": "Off",
+-	"sharp.note": "AMD RCAS after FSR 4 · default {d} · changes live",
+-	"st.fellBack": "{want} couldn't start in this game. {runs} runs instead.",
+-	"st.lastFellBack": "Last run: {want} couldn't start in this game. {runs} ran instead.",
+-	"fb.why.depth_format": "Its depth buffer is in a format {want} doesn't take.",
+-	"fb.why.mv_format": "Its motion vectors are in a format {want} doesn't take.",
+-	"fb.why.colour_format": "Its image is in a format {want} doesn't take.",
+-	"fb.why.output_format": "Its output image is in a format {want} can't write.",
+-	"fb.why.no_depth": "It gave no depth buffer, and {want} needs one.",
+-	"fb.why.unknown": "Send a report so we can look.",
+-	"st.neverAsked": "The game never asked for upscaling with the input Vela uses.",
+-	"st.neverAskedSub": "Try another upscaler in the game's settings (DLSS, FSR 3 or XeSS).",
+-	"vk.dlss": "In this game's graphics settings, choose DLSS. Vela shows itself as an NVIDIA GPU, so the game offers it.",
+-	"dx11.dx12Entry": "Steam can also start this game in DirectX 12: pick that option when the game starts.",
+-	"npu_extra.head": "FrameGen",
+-	"npu_extra.fg.label": "FSR 4 Frame Generation",
+-	"npu_extra.fg.desc": "Active",
+-	"npu_extra.fg.descLiveOff": "Off",
+-	"npu_extra.fg.needPkg": "Requires Vela NPU v21+",
+-	"npu_extra.fg.mult2": "Balanced",
+-	"npu_extra.fg.mult3": "Max FPS",
+-	"npu_extra.fg.activeLive": "Active ({mult})",
+-	"npu_extra.fg.active": "Active ({mult})",
+-	"npu_extra.fg.onIdle": "Ready ({mult})",
+-	"npu_extra.fg.restartOn": "Restart game once to enable",
+-	"npu_extra.fg.restartOnSub": "Close and relaunch the game once.",
+-	"npu_extra.fg.restartOff": "Restart game to disable",
+-	"npu_extra.fg.restartOffSub": "Close and relaunch the game.",
+-	"npu_extra.fg.topRestart": "Restart game",
+-	"npu_extra.st.ready": "Ready",
+-	"npu_extra.st.readySub": "Configure Upscale or FrameGen.",
+-	"npu_extra.st.sr": "NPU Upscale",
+-	"npu_extra.st.fg": "FG {mult}",
+-	"npu_extra.st.running": "Active",
+-	"npu_extra.st.idle": "Ready",
+-	"npu_extra.sr.head": "Upscale",
+-	"npu_extra.sr.note": "Set game resolution to 1280×720 or 960×540.",
+-	"npu_extra.sr.off": "Off",
+-	"npu_extra.sr.quality": "Quality",
+-	"npu_extra.sr.qualityNote": "720p · Best",
+-	"npu_extra.sr.ultra": "Balanced",
+-	"npu_extra.sr.ultraNote": "540p · Sharp",
+-	"npu_extra.sr.perf": "Performance",
+-	"npu_extra.sr.perfNote": "540p · Fast",
+-	"npu_extra.sr.needPkg": "Requires Vela NPU v21+",
+-	"npu_extra.sr.active": "Active",
+-	"npu_extra.sr.onIdle": "Ready",
+-	"npu_extra.sr.restartOn": "Restart game to apply",
+-	"npu_extra.sr.restartOnSub": "Close and relaunch the game.",
+-	"npu_extra.sr.restartOff": "Restart game to turn off",
+-	"npu_extra.sr.restartOffSub": "Close and relaunch the game.",
+-	"npu_extra.sr.topRestart": "Restart game"
++	"model.note.fsr4": "AMD 神经网络 · 画质最佳",
++	"model.note.fsr4fast": "AMD 神经网络 · 速度翻倍",
++	"model.note.anf": "Adreno 神经融合（高通）跑在 NPU 上 · 介于 SGSR 2 与 FSR 4 之间",
++	"model.note.fsr3": "不使用神经网络",
++	"model.note.dittosr": "不使用神经网络 · 画面锐利，速度与 SGSR 2 相当",
++	"model.note.sgsr2": "负载最轻",
++	"model.note.off": "不启用 Vela · 与 Steam 原生启动一致",
++	"model.why.chip_no_fsr4": "FSR 4 需要骁龙 8 Gen 2 或更新的 NPU；请改用 FSR 3、DittoSR 或 SGSR 2",
++	"t.loading": "加载中…",
++	"t.noGame": "请在库中打开某个游戏的页面，或先启动游戏。Vela 需要为每个游戏单独开启。",
++	"t.sectionModel": "模型",
++	"t.sectionPicture": "画面",
++	"pic.auto": "自动",
++	"pic.sharp": "界面锐利",
++	"pic.fps": "帧数优先",
++	"pic.balanced": "均衡",
++	"pic.auto.note": "由渲染层为本游戏自动选择模式",
++	"pic.sharp.note": "界面与特效以 {o} 渲染：最锐利，速度稍慢",
++	"pic.balanced.note": "特效按窗口尺寸、界面按 {o}：文字清晰，帧数更高",
++	"pic.fps.note": "全部走 FSR 4：帧数最高，小字可能发虚",
++	"pic.restart": "自动模式在游戏重新启动后生效",
++	"t.pickHint": "选一个模型即可，其余交给 Vela。",
++	"t.busy": "应用中…",
++	"speed.fsr4": "想要更高帧数或更锐利画面——改游戏内的 DLSS / FSR 模式",
++	"speed.sgsr2": "想要更高帧数或更锐利画面——改游戏内的 DLSS / FSR 模式",
++	"speed.static": "想要更高帧数或更锐利画面——改游戏内的 FSR 2 模式",
++	"reason.anticheat": "该游戏使用反作弊，会拦截 Vela 的文件",
++	"reason.not_installed": "该游戏未安装",
++	"reason.non_steam": "Vela 找不到这个非 Steam 游戏的目录：请在快捷方式属性的「目标」里指向游戏自身的 exe，「起始位置」指向其目录",
++	"reason.opengl": "该游戏使用 OpenGL；需要 DirectX 11 或 12",
++	"reason.vulkan_native": "该游戏使用 Vulkan；需要 DirectX 11 或 12",
++	"reason.no_inputs": "该游戏没有 DLSS、FSR 或 XeSS，无可替换项",
++	"reason.start_once": "Vela 尚未见过该快捷方式对应的游戏运行：请先启动游戏，运行中再打开 Vela",
++	"reason.launcher": "该快捷方式启动的是启动器而非单个游戏，请改用游戏本身的快捷方式",
++	"reason.x86": "这是 32 位游戏；Vela 需要 64 位游戏",
++	"learned.folder": "游戏目录：{folder}",
++	"learned.confirm": "Vela 在游戏运行时找到了此目录。确认是这款游戏后再选模型。",
++	"learned.launcherOpen": "启动器当时已打开，Vela 的设置没能作用于本次运行。请关闭启动器，从 Steam 直接启动游戏。",
++	"reason.no_exe": "这是 Linux 游戏；需要 Windows 游戏",
++	"reason.godot": "这是 Godot 游戏：其 FSR 2 内建于引擎，Vela 无法替换",
++	"menu.fsr": "选择 {fsr}",
++	"menu.fsr_dlss": "选择 {fsr} 或 DLSS",
++	"menu.dlss": "选择 DLSS",
++	"menu.dlss_xess": "选择 DLSS 或 XeSS",
++	"menu.xess": "选择 XeSS（若有 FSR 也可）",
++	"menu.any": "选择 DLSS 或 FSR——菜单里有哪个就选哪个",
++	"hint.restart_window": "重启游戏——窗口将变为 1920×1080",
++	"hint.dx12_choice": "启动时请选择 DX12 选项",
++	"hint.npu_missing_layer": "此版 Vela 未包含 NPU 层",
++	"hint.npu_install": "要在 NPU 上使用 FSR 4，请安装「Vela NPU」（只需一次，需要 sudo 密码）：桌面模式 → Konsole → {cmd}",
++	"hint.npu_update_up": "要让渲染更新快 3 倍，请安装「Vela NPU」（包 19）：桌面模式 → Konsole → {cmd}",
++	"hint.npu_update_sizes": "此游戏的渲染分辨率需要更新的「Vela NPU」。请更新（包 19）：桌面模式 → Konsole → {cmd}",
++	"hint.npu_qnn": "「Vela NPU」安装不完整（缺少高通 QNN 库）：请重新执行安装脚本（需要 sudo 密码）：{cmd}",
++	"hint.npu_service": "NPU 服务未运行——请重启主机",
++	"hint.npu_failed": "NPU 服务出错——请重启主机。若仍不行，请重新安装「Vela NPU」：{cmd}",
++	"hint.npu_unknown": "NPU 服务无响应，Vela 读不到其状态——请重启主机。若仍不行，请重新安装「Vela NPU」：{cmd}",
++	"hint.game_res": "游戏当前输出 {got}——请在游戏设置中改为 {res}",
++	"hint.chip_v79": "骁龙 8 Elite：FSR 4 只能走 GPU（v79 无 NPU 图），FSR 4 Fast 不可用",
++	"hint.chip_other": "芯片 {chip}：FSR 4 需要骁龙 8 Gen 2 或更新的 NPU；请改用 FSR 3、DittoSR 或 SGSR 2",
++	"hint.chip_unknown": "未知芯片",
++	"st.off": "已关闭",
++	"st.onIdle": "已开启 · {m}",
++	"st.onIdleSub": "在游戏启动时生效",
++	"st.nextStart": "重启游戏以应用 Vela",
++	"st.nextStartSub": "Vela 是在游戏已运行时才开启的。请关闭并重新启动一次游戏——之后模型可实时切换。",
++	"st.filesChanged": "游戏文件已变更",
++	"st.filesChangedSub": "请先选「关闭」，再重新选择模型",
++	"st.notConnected": "Vela 未能连接到游戏。请重启游戏",
++	"st.launchWrapped": "该游戏的启动选项与 Vela 不兼容",
++	"st.works": "已生效",
++	"st.onNpu": "运行于 NPU",
++	"st.onGpu": "运行于 GPU",
++	"st.waiting": "{m} · 等待首帧",
++	"st.waitingSub": "在游戏菜单中出现属于正常。若游戏已运行——{what}",
++	"st.waitingFsr2": "请在画质设置中开启 FSR 2",
++	"st.waitingMenu": "请在画质设置中 {hint}",
++	"st.switching": "{from} → {to}，几秒后切换完成",
++	"st.failed": "{want} 未能启动——实际运行的是 {runs}",
++	"st.notOffered": "模型「{key}」已不存在——实际运行 {runs}。请重新选择模型",
++	"st.fsr3FailedSub": "游戏目录中没有 amd_fidelityfx_dx12.dll，或 FFX 拒绝运行",
++	"st.dittosrFailedSub": "DittoSR 的 DLL 未能加载，或它拒绝了该游戏",
++	"st.layer": "Vela Any 渲染层已从 Vela 中移除",
++	"st.layerOff": "正在关闭渲染层…",
++	"st.layerRunning": "请关闭游戏——Vela 将在其后关闭渲染层",
++	"npu_reason.nolayer": "游戏内没有 Vela NPU 层——请重启游戏",
++	"npu_reason.nodaemon": "Vela NPU 服务无响应",
++	"npu_reason.size": "NPU 无法处理该帧尺寸",
++	"npu_reason.busy": "NPU 正忙",
++	"npu_reason.timeout": "NPU 未及时响应",
++	"npu_reason.other": "NPU 错误（{r}）",
++	"rp.button": "反馈问题",
++	"rp.title": "向开发者反馈",
++	"rp.reason.crash": "游戏崩溃",
++	"rp.reason.fsr": "FSR 不工作",
++	"rp.reason.image": "画面异常",
++	"rp.reason.slow": "卡顿",
++	"rp.reason.other": "其他",
++	"rp.textLabel": "发生了什么（可选）",
++	"rp.collect": "收集报告",
++	"rp.collecting": "正在收集…",
++	"rp.files": "报告包含 {n} 个文件，{kb} KB（已移除文件名、路径、Steam ID、IP）：",
++	"rp.send": "发送",
++	"rp.sending": "发送中…",
++	"rp.cancel": "取消",
++	"rp.sent": "报告已发送：{id}。联系我们时请附上此编号。",
++	"rp.notConfigured": "发送功能尚未配置。报告已保存：{path}",
++	"rp.rateLimited": "每小时最多 3 份——请在 {min} 分钟后重试。报告已保存。",
++	"rp.failed": "未能发送（{why}）。报告已保存，可再次发送。",
++	"rp.retry": "重新发送",
++	"rp.askTitle": "游戏异常退出",
++	"rp.ask": "要向开发者发送报告吗？",
++	"rp.askYes": "好，查看报告",
++	"rp.askNo": "不用",
++	"rp.askNever": "不再询问",
++	"rp.toast": "游戏异常退出。打开 Vela 可发送报告。",
++	"rp.why.gpu_hang": "GPU 挂起",
++	"rp.why.gpu_faults": "GPU 报错",
++	"rp.why.fsr4_fallback": "FSR 4 未启动",
++	"rp.why.sgsr2_instead": "实际跑的是 SGSR 2 而非 FSR 4",
++	"rp.why.fsr3_fallback": "FSR 3 未启动",
++	"rp.why.dittosr_fallback": "DittoSR 未启动",
++	"rp.why.npu_fallback": "NPU 未工作",
++	"rp.why.npu_fallbacks": "NPU 跳帧",
++	"rp.why.npu_errors": "NPU 报错",
++	"rp.why.short_run": "游戏在前几分钟就退出了",
++	"rp.why.safe_off": "FSR 4 自行关闭",
++	"up.available": "有新版 Vela {v}",
++	"up.update": "更新",
++	"up.preparing": "正在校验下载…",
++	"up.confirm": "请在 Decky 的窗口中确认更新。之后 Vela 会重新加载。",
++	"up.title": "更新",
++	"up.auto": "检查更新",
++	"up.autoDesc": "每天向 GitHub 查询一次最新版本号，只取版本号，不上传任何个人信息。",
++	"up.checkNow": "立即检查",
++	"up.checking": "检查中…",
++	"up.latest": "已是最新版本（{v}）",
++	"up.err.network": "无法连接 GitHub",
++	"up.err.github": "GitHub 未响应（错误 {code}），请稍后再试",
++	"up.err.bad_answer": "GitHub 返回了 Vela 无法解析的内容",
++	"up.err.no_zip": "新版本尚未提供 Vela 压缩包",
++	"up.err.no_checksum": "新版本没有校验文件，Vela 不会安装",
++	"up.err.hash_mismatch": "下载内容与校验值不符，未安装任何文件",
++	"up.err.bad_zip": "下载内容不是 Vela 插件，未安装任何文件",
++	"up.err.not_newer": "没有更新的版本",
++	"up.err.no_decky": "Decky 无法启动安装",
++	"up.err.other": "检查更新失败：{why}",
++	"hint.dx11_run": "Vela 的超分器在 DirectX 11 下未能启动。请换一个模型，或在游戏画质设置中改用 DirectX 12 后重启游戏",
++	"hint.out_format": "FSR 4 无法输出该游戏的图像格式：请选择 FSR 3 或 SGSR 2",
++	"st.dx11": "游戏以 DirectX 11 运行，Vela 超分器未启动。",
++	"sharp.label": "锐化",
++	"sharp.off": "关闭",
++	"sharp.note": "FSR 4 之后应用 AMD RCAS · 默认 {d} · 实时生效",
++	"st.fellBack": "{want} 在此游戏中无法启动，实际运行 {runs}。",
++	"st.lastFellBack": "上次运行：{want} 无法在此游戏启动，实际运行 {runs}。",
++	"fb.why.depth_format": "其深度缓冲格式 {want} 不支持。",
++	"fb.why.mv_format": "其运动矢量格式 {want} 不支持。",
++	"fb.why.colour_format": "其图像格式 {want} 不支持。",
++	"fb.why.output_format": "其输出图像格式 {want} 无法写入。",
++	"fb.why.no_depth": "它未提供深度缓冲，而 {want} 需要。",
++	"fb.why.unknown": "请发送报告，我们来看看。",
++	"st.neverAsked": "游戏从未按 Vela 使用的输入请求超分。",
++	"st.neverAskedSub": "请在游戏设置中改用其他超分（DLSS、FSR 3 或 XeSS）。",
++	"vk.dlss": "请在游戏画质设置中选择 DLSS。Vela 会把自己伪装成 NVIDIA 显卡，因此游戏会提供该选项。",
++	"dx11.dx12Entry": "Steam 也可以用 DirectX 12 启动该游戏：启动时选择该选项。",
++	"npu_extra.head": "插帧",
++	"npu_extra.fg.label": "FSR 4 插帧",
++	"npu_extra.fg.desc": "已启用",
++	"npu_extra.fg.descLiveOff": "已关闭",
++	"npu_extra.fg.needPkg": "需要 Vela NPU v21+",
++	"npu_extra.fg.mult2": "均衡",
++	"npu_extra.fg.mult3": "帧数最高",
++	"npu_extra.fg.activeLive": "已启用（{mult}）",
++	"npu_extra.fg.active": "已启用（{mult}）",
++	"npu_extra.fg.onIdle": "就绪（{mult}）",
++	"npu_extra.fg.restartOn": "重启游戏一次以启用",
++	"npu_extra.fg.restartOnSub": "请关闭并重新启动一次游戏。",
++	"npu_extra.fg.restartOff": "重启游戏以关闭",
++	"npu_extra.fg.restartOffSub": "请关闭并重新启动游戏。",
++	"npu_extra.fg.topRestart": "重启游戏",
++	"npu_extra.st.ready": "就绪",
++	"npu_extra.st.readySub": "请配置超分或插帧。",
++	"npu_extra.st.sr": "NPU 超分",
++	"npu_extra.st.fg": "插帧 {mult}",
++	"npu_extra.st.running": "已启用",
++	"npu_extra.st.idle": "就绪",
++	"npu_extra.sr.head": "超分",
++	"npu_extra.sr.note": "请把游戏分辨率设为 1280×720 或 960×540。",
++	"npu_extra.sr.off": "关闭",
++	"npu_extra.sr.quality": "画质",
++	"npu_extra.sr.qualityNote": "720p · 最佳",
++	"npu_extra.sr.ultra": "均衡",
++	"npu_extra.sr.ultraNote": "540p · 锐利",
++	"npu_extra.sr.perf": "性能",
++	"npu_extra.sr.perfNote": "540p · 快速",
++	"npu_extra.sr.needPkg": "需要 Vela NPU v21+",
++	"npu_extra.sr.active": "已启用",
++	"npu_extra.sr.onIdle": "就绪",
++	"npu_extra.sr.restartOn": "重启游戏以应用",
++	"npu_extra.sr.restartOnSub": "请关闭并重新启动游戏。",
++	"npu_extra.sr.restartOff": "重启游戏以关闭",
++	"npu_extra.sr.restartOffSub": "请关闭并重新启动游戏。",
++	"npu_extra.sr.topRestart": "重启游戏"
+ };
+ 
+ // Vela 0.8.13: every text of the panel in one place. The backend sends ids (presets.py, gamecheck.py); the words are here.
+@@ -350,7 +344,7 @@
+ // you change the model in the game in real time"; speed = the game's own DLSS / FSR preset; no second upscale.
+ const NAME = "Vela";
+ // = package.json "version" (build_zip.py refuses a zip where they differ)
+-const VERSION = "0.15.7";
++const VERSION = "0.15.7-cn2";
+ // the public installer of the Vela NPU system part (REL/repo/npu, release asset of the same tag); zrprod9-cmyk = the GitHub
+ // account, set by tools/set_release_repo.py before the public build
+ const NPU_INSTALL_CMD = "curl -fsSL https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh | sudo sh";
+@@ -636,10 +630,19 @@
+         return fallback ?? `App ${appid}`;
+     }
+ };
++const cnExcludedList = callable("excluded_list");
++const cnExcludedSet = callable("excluded_set");
++const cnNpuInstall = callable("npu_install");
++const cnPkgStatus = callable("cn_pkg_status");
++const cnNpuState = callable("npu_state");
++const cnUpdState = callable("cn_update_state");
++const cnUpdAuto = callable("cn_update_auto");
++const cnUpdCheck = callable("cn_update_check");
++const cnUpdApply = callable("cn_update_apply");
+ const TABS = [
+-    { id: "upscale", label: "Upscale" },
+-    { id: "fg", label: "FrameGen" },
+-    { id: "system", label: "System" },
++    { id: "upscale", label: "超分" },
++    { id: "fg", label: "帧生成" },
++    { id: "system", label: "系统" },
+ ];
+ const PILL_STYLES = {
+     green: { background: "rgba(16,185,129,0.16)", color: "#6ee7b7", border: "1px solid rgba(16,185,129,0.34)" },
+@@ -1256,7 +1259,7 @@
+         const anyActive = (supported && model !== "off") || !!(nx && (nx.sr !== "off" || nx.fg));
+         if (needRestart) {
+             headerDot = DOT_AMBER;
+-            headerStatus = "Restart game";
++            headerStatus = "重启游戏";
+         }
+         else if (status?.dot === RED) {
+             headerDot = DOT_RED;
+@@ -1399,28 +1402,130 @@
+                     }) })), nx.fg && (SP_JSX.jsxs(DFL.Focusable, { style: { display: "flex", flexDirection: "column", gap: 4 }, "flow-children": "column", children: [SP_JSX.jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "1px 2px 0" }, children: [SP_JSX.jsx("span", { style: SECTION_LABEL, children: "Base FPS Cap" }), SP_JSX.jsx("span", { style: { fontSize: 11, color: curCap > 0 ? "#7dd3fc" : "#94a3b8", fontWeight: curCap > 0 ? 600 : 400 }, children: curCap > 0 ? `${curCap} → ${curCap * curMult} FPS` : "Uncapped" })] }), SP_JSX.jsx(DFL.Focusable, { style: { display: "flex", gap: 4 }, "flow-children": "row", children: capOpts.map((c) => {
+                                 const lit = curCap === c;
+                                 return (SP_JSX.jsx(VelaBtn, { variant: "tile", active: lit, busy: busy, onClick: () => !lit && toggleNpuFg(true, curMult, c), style: { padding: "6px 2px", textAlign: "center", fontSize: 11.5, fontWeight: lit ? 700 : 600 }, children: c === 0 ? "Off" : String(c) }, c));
+-                            }) }), SP_JSX.jsx("div", { style: HINT_LINE, children: "Set Steam FPS limit to 120/Off and cap here." })] })), gs.running && nx.fg && fgTel?.state === "low_fps" && (SP_JSX.jsxs("div", { style: AMBER_PILL, children: ["Paused (", Math.round(fgTel.baseFps), " base FPS) \u2014 needs 25+ base FPS (lower graphics or raise Steam FPS limit)"] })), renderConflicts(fgConflicts), busy && SP_JSX.jsx("div", { style: HINT_LINE, children: t("t.busy") }), fgNeedsRestart && (SP_JSX.jsxs("div", { style: AMBER_PILL, children: ["\u21BB ", nx.fg ? t("npu_extra.fg.restartOn") : t("npu_extra.fg.restartOff")] }))] }));
++                            }) }), SP_JSX.jsx("div", { style: HINT_LINE, children: "把 Steam 帧率上限设为 120 或关闭，再在这里设置上限。" })] })), gs.running && nx.fg && fgTel?.state === "low_fps" && (SP_JSX.jsxs("div", { style: AMBER_PILL, children: ["Paused (", Math.round(fgTel.baseFps), " base FPS) \u2014 needs 25+ base FPS (lower graphics or raise Steam FPS limit)"] })), renderConflicts(fgConflicts), busy && SP_JSX.jsx("div", { style: HINT_LINE, children: t("t.busy") }), fgNeedsRestart && (SP_JSX.jsxs("div", { style: AMBER_PILL, children: ["\u21BB ", nx.fg ? t("npu_extra.fg.restartOn") : t("npu_extra.fg.restartOff")] }))] }));
+     };
+     // ---- Tab 3: System ----
+     const renderSystemTab = () => {
+         const svc = s3?.npu?.service;
+-        let npuLabel = "● Ready";
++        let npuLabel = "● 就绪";
+         let npuColor = DOT_GREEN;
+         if (svc?.unit_state === "failed" && !svc.running) {
+-            npuLabel = "● Service failed";
++            npuLabel = "● 服务出错";
+             npuColor = DOT_AMBER;
+         }
+         else if (svc?.installed === false) {
+-            npuLabel = "● Not installed";
++            npuLabel = "● 未安装";
+             npuColor = DOT_MUTED;
+         }
+         else if (ready && nx && !nx.sr_ready && !nx.fg_ready && svc?.running === false) {
+-            npuLabel = "● Unavailable";
++            npuLabel = "● 不可用";
+             npuColor = DOT_AMBER;
+         }
+         return (SP_JSX.jsxs(DFL.Focusable, { style: { display: "flex", flexDirection: "column", gap: 8 }, "flow-children": "column", children: [SP_JSX.jsxs("div", { style: { ...CARD, display: "flex", flexDirection: "column", gap: 5, fontSize: 12 }, children: [SP_JSX.jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [SP_JSX.jsx("span", { style: { color: "#94a3b8" }, children: "NPU" }), SP_JSX.jsx("span", { style: { color: npuColor, fontWeight: 600 }, children: npuLabel })] }), SP_JSX.jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [SP_JSX.jsx("span", { style: { color: "#94a3b8" }, children: "Version" }), SP_JSX.jsx("span", { style: { color: "#e2e8f0", fontFamily: "monospace" }, children: up.st?.current ?? VERSION })] })] }), SP_JSX.jsx(UpdateSection, { up: up }), ready && game && gs && (SP_JSX.jsx(ReportBox, { game: game, rp: gs.report, onDone: () => { refresh().catch(() => undefined); } }))] }));
+     };
+-    return (SP_JSX.jsxs(DFL.Focusable, { onButtonDown: onButtonDown, "flow-children": "column", style: { paddingBottom: 36 }, children: [SP_JSX.jsx("style", { children: VELA_CSS }), SP_JSX.jsxs(DFL.PanelSection, { children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { ...CARD, padding: "7px 9px", marginBottom: 6 }, children: !game ? (SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 600, color: "#fff" }, children: "No game open" })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }, children: [SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 700, color: "#fff", ...ELLIPSIS }, children: game.name }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 4, fontSize: 10.5, flexShrink: 0, color: needRestart ? "#fcd34d" : "#cbd5e1" }, children: [SP_JSX.jsx(TabDot, { color: ready ? headerDot : DOT_MUTED }), SP_JSX.jsx("span", { children: ready ? headerStatus : "Loading" })] })] }), ready && (SP_JSX.jsxs("div", { style: { display: "flex", flexWrap: "nowrap", alignItems: "center", gap: 5, marginTop: 5, overflow: "hidden" }, children: [SP_JSX.jsx(StatusPill, { text: srPillText, tone: srPillTone }), SP_JSX.jsx(StatusPill, { text: fgPillText, tone: fgPillTone })] }))] })) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Focusable, { style: { display: "flex", gap: 5, marginBottom: 7 }, "flow-children": "row", children: TABS.map((tb) => {
++    const [cnEx, setCnEx] = SP_REACT.useState(null);
++    const [cnBusy, setCnBusy] = SP_REACT.useState("");
++    const [cnExMsg, setCnExMsg] = SP_REACT.useState("");
++    const [cnPkgMsg, setCnPkgMsg] = SP_REACT.useState("");
++    const [cnUpdAutoOn, setCnUpdAutoOn] = SP_REACT.useState(true);
++    const [cnPkg, setCnPkg] = SP_REACT.useState(null);
++    SP_REACT.useEffect(() => {
++        (async () => { try { const r = await cnUpdState(); if (r && r.ok) setCnUpdAutoOn(!!r.auto); } catch (e) {} })();
++    }, []);
++    const cnRefreshPkg = async () => { try { const r = await cnPkgStatus(); if (r && r.ok) setCnPkg(r); } catch (e) {} };
++    SP_REACT.useEffect(() => { cnRefreshPkg(); }, []);
++    // 每天最多查一次新版；有新版直接弹通知，不再占面板位置
++    SP_REACT.useEffect(() => {
++        (async () => {
++            try {
++                const KEY = "vela-cn-upd-checked-at";
++                const now = Date.now();
++                const last = Number(window.localStorage.getItem(KEY) || 0);
++                if (now - last < 24 * 3600 * 1000) return;
++                const r = await cnUpdCheck();
++                if (!r || !r.ok) return;
++                window.localStorage.setItem(KEY, String(now));
++                if (r.has_update) {
++                    toaster.toast({
++                        title: "Vela 中文版有新版本",
++                        body: "v" + r.latest + " 可用（wann1216/vela-cn）",
++                        duration: 8000
++                    });
++                }
++            } catch (e) { /* 通知失败不影响使用 */ }
++        })();
++    }, []);
++    SP_REACT.useEffect(() => {
++        let alive = true;
++        (async () => {
++            try {
++                const r = await cnExcludedList();
++                if (alive && r && r.ok) setCnEx(r.list || []);
++            } catch (e) { /* 忽略 */ }
++        })();
++        return () => { alive = false; };
++    }, [game?.appid]);
++    const cnIsExcluded = !!(cnEx && game?.appid && cnEx.includes(String(game.appid)));
++    const renderCnExclude = () => (SP_JSX.jsx(DFL.PanelSectionRow, {
++        children: SP_JSX.jsx("div", { style: { marginTop: 7, marginBottom: 7 }, children: SP_JSX.jsx(VelaToggleRow, {
++            label: "从 Vela 排除此游戏",
++            description: "不加载超分与帧生成，下次启动生效",
++            checked: cnIsExcluded,
++            disabled: !game?.appid,
++            busy: cnBusy === "ex",
++            onChange: async (v) => {
++                if (!game?.appid) { setCnExMsg("先打开一个游戏的页面"); return; }
++                setCnBusy("ex");
++                try {
++                    const r = await cnExcludedSet(String(game.appid), !!v);
++                    if (r && r.ok) { setCnEx(r.list || []); setCnExMsg(r.note || ""); }
++                    else setCnExMsg("操作失败： " + (r && r.error || "未知错误"));
++                } catch (e) { setCnExMsg("操作失败：" + String(e)); }
++                finally { setCnBusy(""); }
++            }
++        }) })
++    }));
++    const renderCnExtras = () => {
++        const tot = cnPkg ? cnPkg.total : 5;
++        const got = cnPkg ? cnPkg.installed : 0;
++        const done = !!(cnPkg && cnPkg.complete);
++        const left = Math.max(0, tot - got);
++        return (SP_JSX.jsx(DFL.PanelSectionRow, {
++        children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 6, marginTop: 11 }, children: [
++            SP_JSX.jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "baseline" }, children: [
++                SP_JSX.jsx("div", { style: { fontSize: 12, fontWeight: 700, color: "#fff" }, children: "系统文件（NPU 模型）" }),
++                SP_JSX.jsx("div", { style: { fontSize: 10.5, color: done ? "#4ade80" : "#fcd34d" }, children: cnPkg ? (got + "/" + tot) : "…" })
++            ] }),
++            SP_JSX.jsx("div", { style: { fontSize: 10.5, lineHeight: 1.5, color: "#94a3b8" }, children:
++                (cnPkg && cnPkg.npu_alive ? "NPU 运行中 · " : "NPU 未运行 · ") + (cnPkg?.pkg || "") +
++                     (cnPkg && !cnPkg.can_upgrade ? " · 缺 dsp 分区，无法升级" : "") +
++                     (done ? " · 全部已安装" : " · 还差 " + left + " 项") }),
++            SP_JSX.jsx(VelaBtn, {
++                variant: "tile", busy: cnBusy === "npu", disabled: done,
++                onClick: async () => {
++                    if (done) return;
++                    setCnBusy("npu"); setCnPkgMsg("正在安装系统文件包…");
++                    try {
++                        const r = await cnNpuInstall();
++                        setCnPkgMsg(r && r.ok ? (r.note || "安装已开始") : ("失败： " + (r && r.error || "未知错误")));
++                        await cnRefreshPkg();
++                    } catch (e) { setCnPkgMsg("失败：" + String(e)); }
++                    finally { setCnBusy(""); }
++                },
++                children: [SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 700, color: done ? "#64748b" : "#fff" }, children: done ? "已全部安装" : (left >= tot ? "安装系统文件包" : "更新剩下的 " + left + " 项") }),
++                           SP_JSX.jsx("div", { style: { fontSize: 10.5, color: done ? "#475569" : "#94a3b8" }, children: done ? "无需操作" : "从 GitHub 获取（经国内镜像，约 145MB）" })]
++            }),
++            cnPkgMsg ? SP_JSX.jsx("div", { style: { fontSize: 10.5, color: "#cbd5e1" }, children: cnPkgMsg }) : null
++        ] })
++    })); };
++    const renderCnUpdate = () => (SP_JSX.jsx(DFL.PanelSectionRow, {
++        children: SP_JSX.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 3, marginTop: 12, opacity: 0.75 }, children: [
++            SP_JSX.jsx("div", { style: { fontSize: 11, fontWeight: 700, color: "#cbd5e1" }, children: "Vela 中文版 v" + VERSION }),
++            SP_JSX.jsx("div", { style: { fontSize: 10, lineHeight: 1.5, color: "#94a3b8" }, children: "骁龙掌机按游戏超分：用 FSR 4（NPU）/ FSR 3 / SGSR 2 替代游戏自带的 DLSS / FSR，画面与帧数自己选。" }),
++            SP_JSX.jsx("div", { style: { fontSize: 10, lineHeight: 1.5, color: "#64748b" }, children: "汉化与增补：wann1216/vela-cn · 上游：zrprod9-cmyk/vela（GPL-3.0）" })
++        ] })
++    }));
++    return (SP_JSX.jsxs(DFL.Focusable, { onButtonDown: onButtonDown, "flow-children": "column", style: { paddingBottom: 36 }, children: [SP_JSX.jsx("style", { children: VELA_CSS }), SP_JSX.jsxs(DFL.PanelSection, { children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { ...CARD, padding: "7px 9px", marginBottom: 6 }, children: !game ? (SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 600, color: "#fff" }, children: "未打开游戏" })) : (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }, children: [SP_JSX.jsx("div", { style: { fontSize: 12.5, fontWeight: 700, color: "#fff", ...ELLIPSIS }, children: game.name }), SP_JSX.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 4, fontSize: 10.5, flexShrink: 0, color: needRestart ? "#fcd34d" : "#cbd5e1" }, children: [SP_JSX.jsx(TabDot, { color: ready ? headerDot : DOT_MUTED }), SP_JSX.jsx("span", { children: ready ? headerStatus : "加载中" })] })] }), ready && (SP_JSX.jsxs("div", { style: { display: "flex", flexWrap: "nowrap", alignItems: "center", gap: 5, marginTop: 5, overflow: "hidden" }, children: [SP_JSX.jsx(StatusPill, { text: srPillText, tone: srPillTone }), SP_JSX.jsx(StatusPill, { text: fgPillText, tone: fgPillTone })] }))] })) }) }), renderCnExclude(), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.Focusable, { style: { display: "flex", gap: 5, marginBottom: 7 }, "flow-children": "row", children: TABS.map((tb) => {
+                                 const act = tab === tb.id;
+                                 let dotColor = null;
+                                 if (tb.id === "upscale" && srTabOn)
+@@ -1430,7 +1535,7 @@
+                                 if (tb.id === "system" && sysBadge)
+                                     dotColor = DOT_AMBER;
+                                 return (SP_JSX.jsxs(VelaBtn, { variant: "tab", active: act, preferredFocus: act, onClick: () => setTab(tb.id), style: { padding: "6px 6px", gap: 4 }, children: [SP_JSX.jsx("span", { style: ELLIPSIS, children: tb.label }), dotColor && SP_JSX.jsx(TabDot, { color: dotColor })] }, tb.id));
+-                            }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: tab === "upscale" ? renderUpscaleTab() : tab === "fg" ? renderFgTab() : renderSystemTab() })] })] }));
++                            }) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: tab === "upscale" ? renderUpscaleTab() : tab === "fg" ? renderFgTab() : renderSystemTab() }), renderCnExtras(), renderCnUpdate()] })] }));
+ }
+ var index = definePlugin(() => {
+     const onPrompt = (p) => toaster.toast({ title: `${NAME} · ${appName(p?.appid ?? "")}`, body: t("rp.toast") });
