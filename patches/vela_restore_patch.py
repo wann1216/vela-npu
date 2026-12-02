@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""在 Vela 0.15.7-cn2 上恢复我们此前的定制优化（幂等）。
+
+用法：python3 vela_restore_patch.py <plugin_dir>
+  <plugin_dir> 默认为 /var/home/armada/homebrew/plugins/Vela
+改动：
+  后端 main.py  —— 系统文件安装镜像去失效源 + 3 轮重试 + 脚本完整性校验
+  前端 dist/index.js —— 禁用按钮在 gamepad 焦点下保持灰色；补齐状态说明
+"""
+import os
+import sys
+
+PLUGIN = sys.argv[1] if len(sys.argv) > 1 else "/var/home/armada/homebrew/plugins/Vela"
+MAIN = os.path.join(PLUGIN, "main.py")
+JS = os.path.join(PLUGIN, "dist", "index.js")
+
+
+def patch(path, pairs):
+    with open(path, encoding="utf-8") as f:
+        s = f.read()
+    orig = s
+    for tag, old, new in pairs:
+        if new in s:
+            print(f"  [skip] {tag}: 已应用")
+            continue
+        if old not in s:
+            raise SystemExit(f"  [FAIL] {tag}: 找不到锚点，请检查插件版本")
+        s = s.replace(old, new, 1)
+        print(f"  [ok]   {tag}")
+    if s != orig:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(s)
+
+
+print("后端:", MAIN)
+old_urls = '''CN_NPU_URLS = ["https://ghfast.top/https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh",
+               "https://gh-proxy.com/https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh",
+               "https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh"]'''
+new_urls = '''# 实测：gh-proxy.com 0/3（失效，别用）；ghfast.top / ghproxy.net 约 2/3；直连 3/5。
+# 下载放在 shell 里做 3 轮 × 3 源轮转，每源再重试 2 次，并校验脚本体积与关键标记。
+CN_NPU_URLS = ["https://ghfast.top/https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh",
+               "https://ghproxy.net/https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh",
+               "https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh"]'''
+old_loop = "    'for u in ' + \" \".join(CN_NPU_URLS) + '; do curl -fsSL \"$u\" -o /tmp/vela-npu.sh && break; done; '"
+new_loop = ("    ': > /tmp/vela-npu.sh; '\n"
+            "    'for r in 1 2 3; do for u in ' + \" \".join(CN_NPU_URLS) + '; do '\n"
+            "    'curl -fsSL --connect-timeout 15 --max-time 180 --retry 2 --retry-delay 1 \"$u\" -o /tmp/vela-npu.sh && '\n"
+            "    '[ $(stat -c%s /tmp/vela-npu.sh 2>/dev/null || echo 0) -gt 8000 ] && '\n"
+            "    'grep -q \"no dsp partition\" /tmp/vela-npu.sh && break 2; done; done; '\n"
+            "    '[ -s /tmp/vela-npu.sh ] || { echo \"三个镜像都拿不到安装脚本\"; exit 1; }; '")
+patch(MAIN, [("镜像列表", old_urls, new_urls), ("下载重试", old_loop, new_loop)])
+
+print("前端:", JS)
+old_css_tail = "`;\nfunction VelaBtn("
+new_css_tail = """.vela-btn.vela-disabled, .vela-btn.vela-disabled.gpfocus, .vela-btn.vela-disabled:focus, .vela-btn.vela-disabled.vela-focused {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #64748b !important;
+  opacity: 0.45 !important;
+  border-color: rgba(255, 255, 255, 0.11) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+`;
+function VelaBtn("""
+old_cls = '''        active ? "vela-active" : "",
+        focused ? "vela-focused" : "",'''
+new_cls = '''        active ? "vela-active" : "",
+        focused ? "vela-focused" : "",
+        disabled ? "vela-disabled" : "",'''
+old_note = 'children: done ? "无需操作" : "从 GitHub 获取（经国内镜像，约 145MB）"'
+new_note = 'children: done ? "无需操作（按钮变灰属正常）" : "从 GitHub 获取（经国内镜像，约 145MB）"'
+patch(JS, [("禁用按钮 CSS", old_css_tail, new_css_tail),
+           ("禁用按钮 class", old_cls, new_cls),
+           ("齐全说明", old_note, new_note)])
+print("完成")
