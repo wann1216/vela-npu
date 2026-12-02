@@ -20,7 +20,9 @@ echo armada | sudo -S -p '' systemctl restart plugin_loader
 ```
 
 脚本做六件事：镜像换成 `ghfast.top` / `ghproxy.net` / 直连并 3 轮 × 3 源重试（下载后
-校验脚本体积和关键标记）；给禁用按钮加 `.vela-disabled` 类与同优先级 `!important` 灰态；
+校验脚本体积和关键标记）；**141.8MB 的 NPU 包也走镜像轮转 + 断点续传 + 12 秒无速度弃源**，
+从脚本里读包名和 sha256、校验过后 `--local` 交给安装脚本（原来大包是脚本内直连 GitHub
+一条 curl 干等，实测 ghfast 58 秒 / 2.5MB/s，断点续传中途失败不丢已下部分）；给禁用按钮加 `.vela-disabled` 类与同优先级 `!important` 灰态；
 齐全时文案补「按钮变灰属正常」；**删掉指向上游的 UpdateSection**（防自动更新覆盖中文版）；
 底部更新区 = 「自动检查更新」开关 + 简介（2026-12-02 定稿：不要手动更新按钮，开关走
 `cn_update_*`、指向 `wann1216/vela-cn`）；**「从 Vela 排除此游戏」开关移到面板最上面**；

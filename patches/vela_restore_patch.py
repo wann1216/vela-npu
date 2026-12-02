@@ -36,15 +36,17 @@ def patch(path, pairs):
         s = f.read()
     orig = s
     for tag, old, new in pairs:
+        olds = old if isinstance(old, (list, tuple)) else [old]
         if new and new in s:
             print(f"  [skip] {tag}: 已应用")
             continue
-        if old not in s:
+        hit = next((o for o in olds if o in s), None)
+        if hit is None:
             if not new:
                 print(f"  [skip] {tag}: 已应用")
                 continue
             raise SystemExit(f"  [FAIL] {tag}: 找不到锚点，请检查插件版本")
-        s = s.replace(old, new, 1)
+        s = s.replace(hit, new, 1)
         print(f"  [ok]   {tag}")
     if s != orig:
         _write(path, s)
@@ -60,14 +62,40 @@ CN_NPU_URLS = ["https://ghfast.top/https://github.com/zrprod9-cmyk/vela/releases
                "https://ghproxy.net/https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh",
                "https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh"]'''
 OLD_LOOP = "    'for u in ' + \" \".join(CN_NPU_URLS) + '; do curl -fsSL \"$u\" -o /tmp/vela-npu.sh && break; done; '"
-NEW_LOOP = ("    ': > /tmp/vela-npu.sh; '\n"
-            "    'for r in 1 2 3; do for u in ' + \" \".join(CN_NPU_URLS) + '; do '\n"
-            "    'curl -fsSL --connect-timeout 15 --max-time 180 --retry 2 --retry-delay 1 \"$u\" -o /tmp/vela-npu.sh && '\n"
-            "    '[ $(stat -c%s /tmp/vela-npu.sh 2>/dev/null || echo 0) -gt 8000 ] && '\n"
-            "    'grep -q \"no dsp partition\" /tmp/vela-npu.sh && break 2; done; done; '\n"
-            "    '[ -s /tmp/vela-npu.sh ] || { echo \"三个镜像都拿不到安装脚本\"; exit 1; }; '")
+NEW_LOOP_V1 = ("    ': > /tmp/vela-npu.sh; '\n"
+               "    'for r in 1 2 3; do for u in ' + \" \".join(CN_NPU_URLS) + '; do '\n"
+               "    'curl -fsSL --connect-timeout 15 --max-time 180 --retry 2 --retry-delay 1 \"$u\" -o /tmp/vela-npu.sh && '\n"
+               "    '[ $(stat -c%s /tmp/vela-npu.sh 2>/dev/null || echo 0) -gt 8000 ] && '\n"
+               "    'grep -q \"no dsp partition\" /tmp/vela-npu.sh && break 2; done; done; '\n"
+               "    '[ -s /tmp/vela-npu.sh ] || { echo \"三个镜像都拿不到安装脚本\"; exit 1; }; '\n"
+               "    'if [ -e /dev/disk/by-partlabel/dsp_a ]; then bash /tmp/vela-npu.sh --force; '\n"
+               "    'else VELA_NPU_PART=/tmp/dsp.img bash /tmp/vela-npu.sh --force; fi'")
+# v2：141.8MB 的 NPU 包也走镜像轮转 + 断点续传 + 卡死弃源，校验 sha256 后 --local 装，
+# 不再依赖安装脚本里那条直连 GitHub 的 curl（线路抖动时干等）。
+NEW_LOOP_V2 = ("    ': > /tmp/vela-npu.sh; '\n"
+               "    'for r in 1 2 3; do for u in ' + \" \".join(CN_NPU_URLS) + '; do '\n"
+               "    'curl -fsSL --connect-timeout 15 --max-time 180 --retry 2 --retry-delay 1 \"$u\" -o /tmp/vela-npu.sh && '\n"
+               "    '[ $(stat -c%s /tmp/vela-npu.sh 2>/dev/null || echo 0) -gt 8000 ] && '\n"
+               "    'grep -q \"no dsp partition\" /tmp/vela-npu.sh && break 2; done; done; '\n"
+               "    '[ -s /tmp/vela-npu.sh ] || { echo \"三个镜像都拿不到安装脚本\"; exit 1; }; '\n"
+               "    'VER=$(grep -oE \"^VER=[0-9]+\" /tmp/vela-npu.sh | head -1 | cut -d= -f2); '\n"
+               "    'IMG=\"vela-npu-sysext-$VER.raw\"; '\n"
+               "    'SHA=$(grep -oE \"^IMAGE_SHA256=[0-9a-f]{64}\" /tmp/vela-npu.sh | head -1 | cut -d= -f2); '\n"
+               "    '[ -n \"$VER\" ] && [ -n \"$SHA\" ] || { echo \"安装脚本里找不到包名/校验值\"; exit 1; }; '\n"
+               "    'BASE=\"https://github.com/zrprod9-cmyk/vela/releases/latest/download/$IMG\"; '\n"
+               "    'getraw() { f=/tmp/vela-npu.raw; code=0; '\n"
+               "    '  if [ -s \"$f\" ]; then curl -fL --connect-timeout 10 --max-time 900 --speed-limit 50000 --speed-time 12 -C - -o \"$f\" \"$1$BASE\" || code=$?; '\n"
+               "    '  else curl -fL --connect-timeout 10 --max-time 900 --speed-limit 50000 --speed-time 12 -o \"$f\" \"$1$BASE\" || code=$?; fi; '\n"
+               "    '  [ $code -eq 33 ] && rm -f \"$f\"; '\n"
+               "    '  return $code; }; '\n"
+               "    'for r in 1 2 3; do for m in \"https://ghfast.top/\" \"https://ghproxy.net/\" \"\"; do '\n"
+               "    '  getraw \"$m\" && break 2; done; done; '\n"
+               "    '[ $(stat -c%s /tmp/vela-npu.raw 2>/dev/null || echo 0) -gt 100000000 ] || { echo \"三个镜像都拿不到 NPU 包\"; exit 1; }; '\n"
+               "    'echo \"$SHA  /tmp/vela-npu.raw\" | sha256sum -c --status || { echo \"NPU 包校验失败\"; rm -f /tmp/vela-npu.raw; exit 1; }; '\n"
+               "    'if [ -e /dev/disk/by-partlabel/dsp_a ]; then bash /tmp/vela-npu.sh --force --local /tmp/vela-npu.raw; '\n"
+               "    'else VELA_NPU_PART=/tmp/dsp.img bash /tmp/vela-npu.sh --force --local /tmp/vela-npu.raw; fi'")
 print("后端:", MAIN)
-patch(MAIN, [("镜像列表", OLD_URLS, NEW_URLS), ("下载重试", OLD_LOOP, NEW_LOOP)])
+patch(MAIN, [("镜像列表", OLD_URLS, NEW_URLS), ("NPU 包下载提速", [OLD_LOOP, NEW_LOOP_V1], NEW_LOOP_V2)])
 
 # ---- 前端 ----
 print("前端:", JS)
