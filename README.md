@@ -106,6 +106,7 @@ sudo bash uninstall.sh
 
 ```
 WORKBUDDY.md            给 AI 的安装 runbook
+UPGRADE-TEMPLATE.md     上游发新版后的升级模版（九步流程 + 三层架构 + 坑清单，照抄即可）
 INSTALL.md              给人看的说明
 install.sh / uninstall.sh
 SHA256SUMS              仓库内文件校验清单
