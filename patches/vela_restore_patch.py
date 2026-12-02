@@ -6,12 +6,16 @@
 
 改动：
   后端 main.py  —— NPU 安装脚本下载：去掉失效镜像 gh-proxy.com，3 轮 × 3 源重试 + 完整性校验
-  前端 dist/index.js（5 项）：
+  前端 dist/index.js（6 项）：
     1) 禁用按钮灰态（.vela-disabled !important，防手柄聚焦被 gpfocus 刷白）
     2) 系统文件卡片齐全文案补「按钮变灰属正常」
     3) 删掉指向上游 zrprod9-cmyk/vela 的 UpdateSection（点更新会覆盖中文版）
     4) 底部更新区 = 「自动检查更新」开关 + 简介（不放手动更新按钮；指向 wann1216/vela-cn）
     5) 「从 Vela 排除此游戏」开关移到面板最上面
+    6) 返回值解包：后端 _run 统一包 {ok,data}，而中文版的 cn* 调用用裸 callable 直读
+       r.auto/r.list/r.installed —— 全读在信封层（永远 undefined），表现为
+       「自动更新开关存不上/一直显示关」「按钮文字更新剩下的 NaN 项」「排除开关不亮」。
+       用 _cnUnwrap 解出 data 再交给界面。
 重复执行会跳过已应用的改动；插件每次更新后重跑一遍。
 """
 import os
@@ -164,9 +168,38 @@ def patch_cnupdate(path):
     raise SystemExit("  [FAIL] 底部更新区：找不到锚点，请检查插件版本")
 
 
+OLD_CALLS = '''const cnExcludedList = callable("excluded_list");
+const cnExcludedSet = callable("excluded_set");
+const cnNpuInstall = callable("npu_install");
+const cnPkgStatus = callable("cn_pkg_status");
+const cnNpuState = callable("npu_state");
+const cnUpdState = callable("cn_update_state");
+const cnUpdAuto = callable("cn_update_auto");
+const cnUpdCheck = callable("cn_update_check");
+const cnUpdApply = callable("cn_update_apply");'''
+NEW_CALLS = '''// 后端 _run 统一返回 {ok:true,data}；中文版这组调用原来用裸 callable 直读 r.auto/r.list，
+// 全读在信封层（undefined）——开关存不上、按钮显示 NaN 项。这里统一解出 data。
+const _cnUnwrap = (name) => {
+    const fn = callable(name);
+    return async (...args) => {
+        const r = await fn(...args);
+        return (r && r.data !== undefined) ? r.data : r;
+    };
+};
+const cnExcludedList = _cnUnwrap("excluded_list");
+const cnExcludedSet = _cnUnwrap("excluded_set");
+const cnNpuInstall = _cnUnwrap("npu_install");
+const cnPkgStatus = _cnUnwrap("cn_pkg_status");
+const cnNpuState = _cnUnwrap("npu_state");
+const cnUpdState = _cnUnwrap("cn_update_state");
+const cnUpdAuto = _cnUnwrap("cn_update_auto");
+const cnUpdCheck = _cnUnwrap("cn_update_check");
+const cnUpdApply = _cnUnwrap("cn_update_apply");'''
+
 patch_cnupdate(JS)
 
-patch(JS, [("禁用按钮 CSS", OLD_CSS_TAIL, NEW_CSS_TAIL),
+patch(JS, [("返回值解包（修 NaN/开关不保存）", OLD_CALLS, NEW_CALLS),
+           ("禁用按钮 CSS", OLD_CSS_TAIL, NEW_CSS_TAIL),
            ("禁用按钮 class", OLD_CLS, NEW_CLS),
            ("齐全说明", OLD_NOTE, NEW_NOTE),
            ("去掉上游更新区块", OLD_UPSTREAM, NEW_UPSTREAM),
