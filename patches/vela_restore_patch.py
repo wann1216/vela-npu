@@ -67,7 +67,12 @@ NEW_URLS = '''# 实测：gh-proxy.com 0/3（失效，别用）；ghfast.top / gh
 CN_NPU_URLS = ["https://ghfast.top/https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh",
                "https://ghproxy.net/https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh",
                "https://github.com/zrprod9-cmyk/vela/releases/latest/download/install-vela-npu.sh"]'''
-OLD_LOOP = "    'for u in ' + \" \".join(CN_NPU_URLS) + '; do curl -fsSL \"$u\" -o /tmp/vela-npu.sh && break; done; '"
+# 注意：锚点必须连默认安装那两行一起吃掉。V1/V2 的替换文本里已经重写了这两行，
+# 只锚 for 循环那一行的话，从原版重建会多出两条 --force 残留（历史上掌机是手改的，所以没暴露）。
+OLD_LOOP_HEAD = "    'for u in ' + \" \".join(CN_NPU_URLS) + '; do curl -fsSL \"$u\" -o /tmp/vela-npu.sh && break; done; '"
+OLD_LOOP_TAIL = ("\n    'if [ -e /dev/disk/by-partlabel/dsp_a ]; then bash /tmp/vela-npu.sh --force; '\n"
+                 "    'else VELA_NPU_PART=/tmp/dsp.img bash /tmp/vela-npu.sh --force; fi'")
+OLD_LOOP = OLD_LOOP_HEAD + OLD_LOOP_TAIL
 NEW_LOOP_V1 = ("    ': > /tmp/vela-npu.sh; '\n"
                "    'for r in 1 2 3; do for u in ' + \" \".join(CN_NPU_URLS) + '; do '\n"
                "    'curl -fsSL --connect-timeout 15 --max-time 180 --retry 2 --retry-delay 1 \"$u\" -o /tmp/vela-npu.sh && '\n"
@@ -101,7 +106,7 @@ NEW_LOOP_V2 = ("    ': > /tmp/vela-npu.sh; '\n"
                "    'if [ -e /dev/disk/by-partlabel/dsp_a ]; then bash /tmp/vela-npu.sh --force --local /tmp/vela-npu.raw; '\n"
                "    'else VELA_NPU_PART=/tmp/dsp.img bash /tmp/vela-npu.sh --force --local /tmp/vela-npu.raw; fi'")
 print("后端:", MAIN)
-patch(MAIN, [("镜像列表", OLD_URLS, NEW_URLS), ("NPU 包下载提速", [OLD_LOOP, NEW_LOOP_V1], NEW_LOOP_V2)])
+patch(MAIN, [("镜像列表", OLD_URLS, NEW_URLS), ("NPU 包下载提速", [OLD_LOOP, OLD_LOOP_HEAD, NEW_LOOP_V1], NEW_LOOP_V2)])
 
 # ---- 前端 ----
 print("前端:", JS)

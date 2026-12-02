@@ -5,6 +5,10 @@
 
 面向 Odin 2 Portal / SM8550 / Adreno 740 / v73 NPU 这类机器。
 
+> **要把上游原版 Vela 改成「现在这一版」（汉化 + 16 处本机定制）？**
+> 用 [`workpack/`](workpack/README.md)：给 AI 读的任务包，`./workpack/apply.sh 原版目录 输出目录`
+> 一条命令搞定，`./workpack/verify.sh 输出目录 --baseline` 验收（2026-12-02 实测与掌机现网逐字节一致）。
+
 ## 包里多了什么（上游没有）
 
 | 部件 | 装到 | 作用 |
@@ -118,13 +122,22 @@ patches/extras.py       插件内「补齐系统文件」按钮的后端（改�
 patches/vela_restore_patch.py   中文版恢复补丁（0.15.7-cn2 起插件更新会覆盖篡改，每次更新后重跑，幂等）
 patches/upstream-0.15.7-to-cn2/ 中文版相对上游 0.15.7 的差异（main.py / index.js / plugin.json / package.json 四个 unified diff）
 patches/README.md       插件改动的说明与重装恢复步骤
+workpack/               ★ 工作任务包：让 AI 把原版 Vela 改成「现在这一版」
+  README.md               入口：情况判断（同版本/新版/只要能用）+ 最短路径
+  TASK.md                 目标、三级验收、边界、决策默认值
+  FEATURES.md             现状规格书：16 处定制逐项「改前→改后→关键字符串→没改会怎样」
+  RUNBOOK.md              逐步执行：取原版 → L2 → L3 → 静态校验 → 部署掌机 → 回滚
+  PITFALLS.md             14 条坑（含「锚点比替换文本短 → 多出残留行」的真实 bug）
+  apply.sh / verify.sh    一键改造 / 验收（幂等检查 + 逐字节比对）
+  baseline/               目标状态快照（4 个文件 + MANIFEST.sha256）
 docs/vela-preset-preview.html   面板「处理器预设」效果（四方块选模板 + 单按钮套用）
 docs/vela-update-fix-report.html 0.9→0.13 更新失败排查与修复记录
 ```
 
 ### 中文版恢复补丁做了什么
 
-`patches/vela_restore_patch.py` 在插件更新后把改动重新打回去（**幂等**，已打过会跳过），共 7 项：
+`patches/vela_restore_patch.py` 在插件更新后把改动重新打回去（**幂等**，已打过会跳过），共 7 组、16 处实现
+（逐项规格见 [`workpack/FEATURES.md`](workpack/FEATURES.md)）：
 
 1. 下载镜像换成可用的 `ghfast.top` / `ghproxy.net` / 直连（`gh-proxy.com` 已失效），3 轮 × 3 源 + 校验
 2. 禁用态按钮加 `.vela-disabled { … !important }`，防 `.gpfocus` 把灰底刷成白底看起来可点
