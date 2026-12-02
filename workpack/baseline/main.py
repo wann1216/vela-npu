@@ -163,7 +163,7 @@ def cn_npu_install():
 
 # ===== 中文版追加：更新检查（走国内镜像）=====
 CN_REPO = "wann1216/vela-npu"   # 插件包发在本仓库的 Release（源码在 vela-cn 分支）
-CN_MIRRORS = ["https://ghfast.top/", "https://gh-proxy.com/", "https://ghproxy.net/", ""]
+CN_MIRRORS = ["https://ghfast.top/", ""]   # 实测最快；gh-proxy已死、ghproxy慢且拦API
 CN_UA = {"User-Agent": "vela-cn-updater"}
 CN_PREF = os.path.join(os.path.expanduser("~"), ".local", "share", "vela", "cn-update.json")
 
@@ -171,7 +171,7 @@ CN_PREF = os.path.join(os.path.expanduser("~"), ".local", "share", "vela", "cn-u
 def _cn_http(url, timeout=25):
     """按镜像顺序尝试取回字节；空串表示直连。"""
     last = None
-    for m in CN_MIRRORS:
+    for m in ([""] if "api.github.com" in url else CN_MIRRORS):   # API只走直连
         try:
             req = urllib.request.Request(m + url, headers=CN_UA)
             with urllib.request.urlopen(req, timeout=timeout) as r:
