@@ -1,0 +1,24 @@
+name: ci
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python 补丁脚本语法
+        run: |
+          set -e
+          n=0
+          for f in $(git ls-files '*.py'); do python -m py_compile "$f"; n=$((n+1)); done
+          echo "编译 $n 个 python 文件"
+      - name: Shell 脚本语法
+        run: |
+          set -e
+          for f in $(git ls-files '*.sh'); do bash -n "$f"; echo "ok $f"; done
